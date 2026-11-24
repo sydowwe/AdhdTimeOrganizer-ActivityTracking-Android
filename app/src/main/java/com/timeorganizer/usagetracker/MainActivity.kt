@@ -63,6 +63,8 @@ import com.timeorganizer.usagetracker.sync.SyncEngine
 import com.timeorganizer.usagetracker.sync.SyncReport
 import com.timeorganizer.usagetracker.sync.SyncState
 import com.timeorganizer.usagetracker.today.TodayWidget
+import com.timeorganizer.usagetracker.today.TotalsCompareActivity
+import com.timeorganizer.usagetracker.today.TotalsReader
 import com.timeorganizer.usagetracker.update.UpdateChecker
 import com.timeorganizer.usagetracker.util.Constants
 import com.timeorganizer.usagetracker.util.InstalledApps
@@ -161,6 +163,8 @@ class MainActivity : AppCompatActivity() {
         setUpChimeCard()
         setUpLoopCard()
 
+        findViewById<View>(R.id.cardTodayTotals).setOnClickListener { startActivity(TotalsCompareActivity.intent(this)) }
+
         tvIgnoredCount = findViewById(R.id.tvIgnoredCount)
         findViewById<View>(R.id.btnIgnoredApps).setOnClickListener { startActivity(IgnoredAppsActivity.intent(this)) }
 
@@ -235,7 +239,27 @@ class MainActivity : AppCompatActivity() {
         updateChimeCard()
         updateLoopCard()
         updateUpdateLine()
+        updateTodayTotals()
         checkBackendHealth()
+    }
+
+    /**
+     * "Today: 2 h 18 m counted · Android 2 h 31 m" (prompt 20), and under it why they differ — or how many apps differ more
+     * than our rules explain. Hidden when Android's figures can't be read (the usage access banner says why).
+     */
+    private fun updateTodayTotals() {
+        lifecycleScope.launch {
+            val nowMs = System.currentTimeMillis()
+            val comparison = TotalsReader.compare(this@MainActivity, nowMs)
+            val card = findViewById<View>(R.id.cardTodayTotals)
+            card.visibility = if (comparison == null) View.GONE else View.VISIBLE
+            if (comparison == null) return@launch
+            findViewById<TextView>(R.id.tvTodayTotals).text = TotalsCompareActivity.headline(this@MainActivity, comparison, nowMs)
+            findViewById<TextView>(R.id.tvTodayWhy).text = when (val flagged = comparison.flaggedCount) {
+                0 -> getString(R.string.compare_card_why)
+                else -> resources.getQuantityString(R.plurals.compare_card_flagged, flagged, flagged)
+            }
+        }
     }
 
     /** Release builds: the newer production build the last daily check found, opening its download (prompt 21). */

@@ -20,6 +20,9 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
+        <!-- Digital Wellbeing, Samsung's and Google's: the comparison screen's shortcut to its app timers (prompt 20). -->
+        <package android:name="com.samsung.android.forest" />
+        <package android:name="com.google.android.apps.wellbeing" />
     </queries>
 
     <!-- WorkManager declares its own boot receiver. -->
@@ -150,6 +153,11 @@
 
         <activity
             android:name=".loops.LoopAppsActivity"
+            android:exported="false" />
+
+        <!-- "Counted vs Android": today's time per app, ours against the OS's own figures (prompt 20). -->
+        <activity
+            android:name=".today.TotalsCompareActivity"
             android:exported="false" />
 
         <!--

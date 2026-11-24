@@ -217,6 +217,11 @@ per day, per hour, per app, the longest derailments, and per planned activity th
 
 ## 8. Digital Wellbeing overlap
 
+**In the app since prompt 20 (2026-11-24):** the status screen's "Today" card, the "Counted vs Android" screen with the
+"why they differ" list, and the Digital Wellbeing shortcut there (not beside the budgets card). See `CLAUDE.md` → *Counted vs
+Android*. **Still open:** the same explanation on the web's android dashboard (a frontend change), and recording the flagged
+gaps in the diagnostics export.
+
 **Why.** Users will compare our phone total with Digital Wellbeing's and they will differ. If we don't explain
 why, they'll distrust both.
 

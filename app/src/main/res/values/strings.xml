@@ -496,4 +496,28 @@
     <string name="add_app_no_usage_access">Usage access is off, so this week\'s apps can\'t be listed.</string>
     <string name="mapped_done">%1$s mapped to %2$s</string>
     <string name="mapped_done_added">%1$s mapped to %2$s — %3$s added to History</string>
+
+    <!-- Counted vs Android (prompt 20) -->
+    <string name="compare_card_today">Today: %1$s counted · Android %2$s</string>
+    <string name="compare_card_since">Since %1$s: %2$s counted · Android %3$s</string>
+    <string name="compare_card_why">Why they differ ›</string>
+    <plurals name="compare_card_flagged">
+        <item quantity="one">%1$d app differs more than our rules explain ›</item>
+        <item quantity="other">%1$d apps differ more than our rules explain ›</item>
+    </plurals>
+    <string name="compare_title">Counted vs Android</string>
+    <string name="compare_summary">This phone\'s time per app: what we counted, and what Android\'s own usage stats say. Digital Wellbeing reads the same stats but keeps its own day and rules, so its figure can differ from both.</string>
+    <string name="compare_row">Counted %1$s · Android %2$s</string>
+    <string name="compare_note_home">Home screen: left out of both totals</string>
+    <string name="compare_note_ignored">Ignored: we don\'t count it</string>
+    <string name="compare_note_open">In front now: Android may add it only when you leave</string>
+    <string name="compare_flagged">Differs more than our rules explain</string>
+    <string name="compare_paused">Tracking was paused in this stretch. We don\'t count paused time, Android does, so no app is flagged.</string>
+    <string name="compare_nothing">Nothing used yet.</string>
+    <string name="compare_unavailable">Android\'s own figures can\'t be read right now. Is usage access on?</string>
+    <string name="compare_why_title">Why they differ</string>
+    <string name="compare_why_text">• Glances under 5 seconds aren\'t counted.\n• Leaving an app and coming back within 2 seconds, with nothing in between, is one sitting.\n• A sitting ends when the screen goes off or the phone locks.\n• The home screen and Recents aren\'t counted.\n• Apps you ignore aren\'t counted, and neither is paused time.\n• Split-screen: each app\'s row has its full time, but our total counts the overlap once. Android\'s adds both.\n• A picture-in-picture video isn\'t counted while another app is in front.\n• The app in front counts up to now; Android may add it only once you leave it.\n• Android\'s day doesn\'t always start at midnight. When it doesn\'t, both sides here start where Android\'s does.</string>
+    <string name="compare_open_wellbeing">Open Digital Wellbeing</string>
+    <string name="compare_wellbeing_hint">Its app timers block an app once its time is up; our daily limits only remind you.</string>
+    <string name="compare_wellbeing_failed">Digital Wellbeing didn\'t open.</string>
 </resources>

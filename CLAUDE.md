@@ -67,6 +67,8 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `pause/PauseTileService.kt`, `pause/PauseChoiceActivity.kt`, `pause/PauseDialog.kt` | The "Pause tracking" Quick Settings tile; the translucent screen its tap opens; the four lengths, shared with the status card |
 | `today/TodaySummary.kt`, `today/WidgetPlan.kt` | **Pure.** This phone's time today from the usage log (day bounds in the device's zone, the total, the top apps); which kept block is current, when the widget goes stale |
 | `today/TodayWidget.kt`, `today/TodayWidgetProvider.kt`, `today/TodayPreferences.kt` | Draws the "Phone today" widget (after a sync, on a pause, on its alarm); the system's and the alarm's entry point; the kept planner blocks |
+| `today/TotalsComparison.kt` | **Pure.** Ours against Android's own figures (prompt 20): which daily bucket is Android's day (`AndroidDay`), the rows, why a row may differ (`RowNote`), which gaps are flagged |
+| `today/TotalsReader.kt`, `today/TotalsCompareActivity.kt` | Reads both sides over the same stretch; the "Counted vs Android" screen, the status screen's "Today" line, the Digital Wellbeing shortcut (`WellbeingShortcut`) |
 | `ignore/IgnoredPackages.kt`, `ignore/IgnoredAppsList.kt` | **Pure.** `IgnoreState`: the server's rules + pending ignores → what the phone drops, every transition, the 7-day expiry; `IgnoreCallOutcome`; `OutboxPurge`; the screen's rows |
 | `ignore/IgnoreStore.kt`, `ignore/IgnoreSync.kt` | The rules cache (body + ETag) and pending ops in prefs; `GET rules`, `PUT` / `DELETE ignored`, the outbox purge on an ignore |
 | `ignore/IgnoredAppsActivity.kt`, `ignore/IgnoreDialogs.kt` | The "Ignored apps" screen (the week's apps + every ignored one, Ignore / Stop ignoring); the one-line confirmations it shares with the review |
@@ -744,6 +746,32 @@ tasks race to write its new schema file. The file is fine once one of them has; 
 - The pause card has **"Add the tile"** on Android 13+, like Quick capture's.
 - **Not seen on a device**: the widget, the tile and the long press have only been built, and the owner's phone has its own
   shade (MIUI).
+
+### Counted vs Android (prompt 20, 2026-11-24)
+- **What it is:** a card at the top of the status screen, always shown while it can be read — *"Today: 2 h 18 m counted ·
+  Android 2 h 31 m"*, and under it "Why they differ ›" or "2 apps differ more than our rules explain ›". A tap opens "Counted vs
+  Android": one row per app (both figures, and why they may differ), the "why they differ" list, and "Open Digital Wellbeing"
+  when it can be started. Read on every resume of either screen; nothing is kept, logged or sent.
+- **Android's figure is its current daily bucket** (`queryUsageStats(INTERVAL_DAILY)`, `totalTimeInForeground`, `AndroidDay.current`:
+  the latest bucket already begun). Android rolls that bucket over on its own clock, so its day may begin at 01:00 or the evening
+  before. **Both sides are compared over Android's stretch**, and the line then says "Since 01:00: …" rather than "Today". Not
+  `queryAndAggregateUsageStats`: it adds up every bucket the range touches, yesterday's included. `totalTimeInForeground`, not
+  `totalTimeVisible`: resumed time, the same thing `SessionBuilder` counts, so what's left of a gap is our rules or a bug.
+  **Which figure is least wrong around midnight is not yet seen on a device.**
+- **Ours is the sync's sittings** (`TodaySummary.sittings`, decision 19-1: the usage log, not the outbox), clipped to Android's
+  stretch. Our total is their union (split-screen once); Android's adds every app up, **less the home screen**, which neither
+  total counts; its row still shows.
+- **Rows** are the apps with ≥ 1 min on either side, busiest first. **A row is flagged** when the gap is ≥ 5 min **and** ≥ 15 %
+  of the larger figure (`TotalsComparison.differs`), unless a rule explains it (`RowNote`: home screen, ignored, in front now —
+  we count it to now, Android may add it only when it's left). **A pause in the stretch flags nothing.**
+- **The "why they differ" text (`compare_why_text`) is these rules**, said for the user: the 5 s floor, the 2 s merge, screen off
+  and lock end a sitting, the home screen and Recents, ignored apps and paused time, split-screen once in our total,
+  picture-in-picture, the app in front, Android's day. **Change it with them.**
+- **The shortcut** opens Samsung's Digital Wellbeing (`com.samsung.android.forest`) or else Google's
+  (`com.google.android.apps.wellbeing`) by their launch entry, both named in the manifest's `<queries>`; hidden when neither
+  has one. Its app timers *block*; our daily limits only remind. **Not seen on a device**; a phone that hides Digital
+  Wellbeing's icon may have no launch entry.
+- **Flagged gaps aren't recorded anywhere yet.** The diagnostics export (prompt 24, `docs/status.md`) should carry them.
 
 ### Push from the server (prompt 22, 2026-10-30)
 - **What it is:** the server's own notifications — a reminder, a to-do or routine item coming due, a timer phase ending, a

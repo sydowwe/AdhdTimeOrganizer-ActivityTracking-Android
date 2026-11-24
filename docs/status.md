@@ -4,7 +4,7 @@ What a new session needs in order to pick up where the last one stopped. Keep it
 than adding to them, and drop finished items once they are committed and nothing more is owed on them. The rules
 live in `CLAUDE.md` and the behaviour in KDoc, not here.
 
-_Last updated: 2026-11-10._
+_Last updated: 2026-11-24._
 
 ## Where things stand
 
@@ -16,11 +16,10 @@ _Last updated: 2026-11-10._
 - **The release build can't be signed here:** `packageRelease` fails with "keystore password was incorrect" for
   `adhd-tracker`. That is the owner's setup (`keystore.properties`), off-limits to a session. R8 (`minifyReleaseWithR8`)
   runs before signing and passes, and that is the step that checks the keep rules.
-- **The owner's uncommitted work:** the status-screen title change (`MainActivity.kt`, `activity_main.xml`,
-  `strings.xml`, `CLAUDE.md`; the "Version 1.4.0 (7) · host" line under the title). Not ours, so never commit it in a
-  fix commit. When one of our changes touches the same file, stage only our hunks: write a `-U0` patch of just those
-  lines and `git apply --cached --unidiff-zero` it.
-- 550 tests pass; `lintDebug` exits 0.
+- **Prompt 20, "Counted vs Android", is built on top of 1.7.1** (unreleased, not installed): the status screen's "Today"
+  card and its comparison screen (`CLAUDE.md` → *Counted vs Android*). **Not seen on a device**, and which Android figure
+  is least wrong around midnight wants a look on the phone.
+- 569 tests pass; `lintDebug` exits 0.
 
 ## Review follow-up ([review-2026-11-10.md](review-2026-11-10.md))
 
@@ -35,8 +34,10 @@ the breaker, in `CLAUDE.md` (*The wire contract*). Things a later change must re
    Robolectric + `MigrationTestHelper` can run the Room migrations; a `SyncEngine` test with a fake `ApiService`,
    including the breaker end to end. There is no `kotlinx-coroutines-test` dependency yet.
 2. Diagnostics screen (privacy-safe ring buffer + "Copy diagnostics"), then a device pass over the six unverified
-   features and the fixes above.
-3. Status-screen reshape, plus the review's UX and security points.
+   features and the fixes above. The export should carry the comparison's flagged gaps (prompt 20,
+   `TotalsComparison.rows` where `flagged`), without package names unless the owner says otherwise.
+3. Status-screen reshape, plus the review's UX and security points. Prompt 20's "Today" card is its own card on
+   purpose, so the reshape can move it.
    Optional cleanups: the shared monitor runner; a status-screen line when the breaker tripped (today it shows as
    an ordinary "waiting").
 

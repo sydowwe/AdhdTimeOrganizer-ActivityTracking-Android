@@ -49,32 +49,50 @@ data class TodaySummary(val totalMs: Long, val top: List<AppToday>) {
             homePackages: Set<String>,
             ignoredPackages: Set<String>,
             pauses: List<PauseRange>
-        ): TodaySummary {
+        ): TodaySummary = of(sittings(events, nowMs, homePackages, ignoredPackages, pauses), dayStartMs(nowMs, zone), nowMs)
+
+        /**
+         * The sittings the sync would send from [events], unclipped: [SessionBuilder]'s, the app in front up to [nowMs], without
+         * the home screen and the ignored apps, paused time cut out, then the 5 s floor. The comparison with Android's own
+         * figures (prompt 20) reads the same ones over its own window.
+         */
+        fun sittings(
+            events: List<UsageEventRecord>,
+            nowMs: Long,
+            homePackages: Set<String>,
+            ignoredPackages: Set<String>,
+            pauses: List<PauseRange>
+        ): List<RawSession> {
             val builder = SessionBuilder()
             events.forEach(builder::onEvent)
             val built = builder.build(nowMs)
             val open = builder.openSessions()
                 .filter { (_, startMs) -> startMs < nowMs }
                 .map { (packageName, startMs) -> RawSession(packageName, startMs, nowMs) }
-            val sessions = PauseClipper.sessions(built.copy(sessions = built.sessions + open).forOutbox(homePackages, ignoredPackages), pauses)
+            return PauseClipper.sessions(built.copy(sessions = built.sessions + open).forOutbox(homePackages, ignoredPackages), pauses)
                 .sessions.filter { it.endMs - it.startMs >= SyncLimits.MIN_SESSION_MS }
-            return of(sessions, dayStartMs(nowMs, zone), nowMs)
         }
 
         /** [sessions] clipped to `[dayStartMs, nowMs]`, busiest app first; equal times by package, so the order never flickers. */
         fun of(sessions: List<RawSession>, dayStartMs: Long, nowMs: Long): TodaySummary {
-            val today = sessions.mapNotNull { session ->
-                val startMs = maxOf(session.startMs, dayStartMs)
-                val endMs = minOf(session.endMs, nowMs)
-                session.copy(startMs = startMs, endMs = endMs).takeIf { endMs > startMs }
-            }
-            val apps = today.groupBy { it.packageName }
-                .map { (packageName, own) -> AppToday(packageName, own.sumOf { it.endMs - it.startMs }) }
-                .sortedWith(compareByDescending<AppToday> { it.ms }.thenBy { it.packageName })
-            return TodaySummary(unionMs(today), apps.take(TOP_APPS))
+            val today = clip(sessions, dayStartMs, nowMs)
+            return TodaySummary(unionMs(today), perApp(today).take(TOP_APPS))
         }
 
-        private fun unionMs(sessions: List<RawSession>): Long {
+        /** The parts of [sessions] inside `[fromMs, toMs]`. */
+        fun clip(sessions: List<RawSession>, fromMs: Long, toMs: Long): List<RawSession> = sessions.mapNotNull { session ->
+            val startMs = maxOf(session.startMs, fromMs)
+            val endMs = minOf(session.endMs, toMs)
+            session.copy(startMs = startMs, endMs = endMs).takeIf { endMs > startMs }
+        }
+
+        /** Every app's own time in [sessions], busiest first; equal times by package. Split-screen counts for both apps. */
+        fun perApp(sessions: List<RawSession>): List<AppToday> = sessions.groupBy { it.packageName }
+            .map { (packageName, own) -> AppToday(packageName, own.sumOf { it.endMs - it.startMs }) }
+            .sortedWith(compareByDescending<AppToday> { it.ms }.thenBy { it.packageName })
+
+        /** The time covered by any of [sessions]: split-screen overlap counts once. */
+        fun unionMs(sessions: List<RawSession>): Long {
             var totalMs = 0L
             var coveredToMs = Long.MIN_VALUE
             for (session in sessions.sortedBy { it.startMs }) {
