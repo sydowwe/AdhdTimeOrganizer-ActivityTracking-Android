@@ -766,7 +766,8 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   we count it to now, Android may add it only when it's left). **A pause in the stretch flags nothing.**
 - **The "why they differ" text (`compare_why_text`) is these rules**, said for the user: the 5 s floor, the 2 s merge, screen off
   and lock end a sitting, the home screen and Recents, ignored apps and paused time, split-screen once in our total,
-  picture-in-picture, the app in front, Android's day. **Change it with them.**
+  picture-in-picture, the app in front, Android's day. **Change it with them**, and with the web's copy: the android
+  dashboard's info tooltip (frontend `AndroidCountingHint.vue`, locale `activityTracking.dashboard.androidCounting`).
 - **The shortcut** opens Samsung's Digital Wellbeing (`com.samsung.android.forest`) or else Google's
   (`com.google.android.apps.wellbeing`) by their launch entry, both named in the manifest's `<queries>`; hidden when neither
   has one. Its app timers *block*; our daily limits only remind. **Not seen on a device**; a phone that hides Digital
