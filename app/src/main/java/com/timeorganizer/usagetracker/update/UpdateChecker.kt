@@ -8,6 +8,8 @@ import androidx.core.app.NotificationCompat
 import com.timeorganizer.usagetracker.BuildConfig
 import com.timeorganizer.usagetracker.R
 import com.timeorganizer.usagetracker.data.api.RetrofitClient
+import com.timeorganizer.usagetracker.diag.DiagLog
+import com.timeorganizer.usagetracker.diag.DiagSource
 import com.timeorganizer.usagetracker.notify.Notifications
 import com.timeorganizer.usagetracker.util.Constants
 import kotlinx.coroutines.CancellationException
@@ -48,11 +50,16 @@ object UpdateChecker {
         if (UpdatePolicy.isDue(state, nowMs)) {
             val response = RetrofitClient.authApiService.latestRelease()
             // 404: a server from before the route — the same as nothing published, asked again tomorrow.
-            if (!response.isSuccessful && response.code() != 404) return
+            if (!response.isSuccessful && response.code() != 404) {
+                DiagLog.record(context, DiagSource.UPDATE, "check-failed:${response.code()}")
+                return
+            }
             val body = if (response.code() == 200) response.body() else null
             val latest = body?.let { LatestRelease(it.versionCode, it.versionName, it.downloadPath) }
             state = UpdatePolicy.afterCheck(state, latest, BuildConfig.VERSION_CODE, Constants.SERVER_ROOT, nowMs)
             prefs.state = state
+            val newer = UpdatePolicy.current(state, BuildConfig.VERSION_CODE)
+            DiagLog.record(context, DiagSource.UPDATE, if (newer == null) "checked:none-newer" else "checked:newer-${newer.versionCode}")
         }
 
         // Without a way to show it, it isn't marked shown: it goes out once notifications are allowed.
@@ -60,6 +67,7 @@ object UpdateChecker {
             val update = UpdatePolicy.current(state, BuildConfig.VERSION_CODE) ?: return
             post(context, update)
             prefs.state = UpdatePolicy.notified(state, update)
+            DiagLog.record(context, DiagSource.UPDATE, "notified-${update.versionCode}")
         }
     }
 

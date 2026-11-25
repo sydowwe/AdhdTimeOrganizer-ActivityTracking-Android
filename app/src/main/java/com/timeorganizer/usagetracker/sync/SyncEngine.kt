@@ -12,6 +12,8 @@ import com.timeorganizer.usagetracker.data.api.dto.AndroidSyncRequest
 import com.timeorganizer.usagetracker.data.local.AuthPreferences
 import com.timeorganizer.usagetracker.data.local.SyncPreferences
 import com.timeorganizer.usagetracker.data.local.outbox.OutboxDatabase
+import com.timeorganizer.usagetracker.diag.DiagLog
+import com.timeorganizer.usagetracker.diag.DiagSource
 import com.timeorganizer.usagetracker.data.local.outbox.PendingDerailmentEntity
 import com.timeorganizer.usagetracker.data.local.outbox.PendingInterruptionEntity
 import com.timeorganizer.usagetracker.data.local.outbox.PendingPickupEntity
@@ -104,6 +106,7 @@ class SyncEngine(context: Context) {
             clockAheadMs = clockAheadMs
         )
         prefs.lastReport = report
+        DiagLog.recordReport(appContext, report)
         notifier.onReport(report, hasUsageAccess, authPrefs.signOutReason, nowMs)
         report
     }
@@ -146,6 +149,8 @@ class SyncEngine(context: Context) {
             cursorMs, nowMs, ignoreStore.state().ignored(nowMs), pickupCursorMs, loopPrefs.sawUnlock, derailmentCursorMs, pauses
         )
         if (built.pickups.sawUnlock && !loopPrefs.sawUnlock) loopPrefs.sawUnlock = true
+        // Prompt 15's event 12 has never been seen on a device: the diagnostics say whether a read ever finds one (no package).
+        if (built.derailments.interruptions.isNotEmpty()) DiagLog.record(appContext, DiagSource.SYNC, "interruptions-read")
 
         val rows = built.sessions.sessions.flatMap { session ->
             SyncLimits.prepare(session, collector.resolveLabel(session.packageName)).map {

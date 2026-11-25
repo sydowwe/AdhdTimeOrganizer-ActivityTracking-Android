@@ -6,6 +6,9 @@ import com.timeorganizer.usagetracker.data.api.RetrofitClient
 import com.timeorganizer.usagetracker.data.api.dto.BudgetClaimRequest
 import com.timeorganizer.usagetracker.data.local.AuthPreferences
 import com.timeorganizer.usagetracker.data.local.SyncPreferences
+import com.timeorganizer.usagetracker.diag.Decisions
+import com.timeorganizer.usagetracker.diag.DiagLog
+import com.timeorganizer.usagetracker.diag.DiagSource
 import com.timeorganizer.usagetracker.loops.LoopPreferences
 import com.timeorganizer.usagetracker.notify.NudgeFamily
 import com.timeorganizer.usagetracker.notify.NudgeGap
@@ -141,9 +144,11 @@ object BudgetMonitor {
         val prefs = BudgetPreferences(app)
         val now = System.currentTimeMillis()
 
-        val enabled = prefs.enabled && AuthPreferences.get(app).isLoggedIn &&
-            Notifications.canPost(app, Notifications.CHANNEL_BUDGET)
+        val signedIn = AuthPreferences.get(app).isLoggedIn
+        val canPost = Notifications.canPost(app, Notifications.CHANNEL_BUDGET)
+        val enabled = prefs.enabled && signedIn && canPost
         if (!enabled) {
+            Decisions.off(prefs.enabled, signedIn, canPost)?.let { DiagLog.record(app, DiagSource.BUDGET, it, now) }
             ForegroundWatcher.stop(app, WATCH_REASON)
             replaceRecheck(app, null)
             return@withLock
@@ -158,6 +163,8 @@ object BudgetMonitor {
             }
         }
         packages = facts?.packages.orEmpty()
+        // Prompt 24's decision log: no figures at all (never fetched, or none kept) means nothing can be counted.
+        if (facts == null) DiagLog.record(app, DiagSource.BUDGET, Decisions.NO_ANSWER, now)
 
         val sittings = facts?.takeIf { now >= it.dayStartMs && now < it.dayEndMs }?.let { sittings(app, it, now) }.orEmpty()
         // `/now` only when something could be said: an app of a budget in front. Cached for 30 s; unreachable is not silent.
@@ -197,6 +204,8 @@ object BudgetMonitor {
     private suspend fun say(app: Context, prefs: BudgetPreferences, due: BudgetDue): Boolean {
         val outcome = claim(due.budgetId, due.stage, due.day)
         if (outcome == ClaimOutcome.UNREACHABLE) prefs.pendingClaims = prefs.pendingClaims + pendingKey(due)
+        // Prompt 24's decision log: the stage and what the claim answered (posted, said elsewhere, gone, posted offline).
+        DiagLog.record(app, DiagSource.BUDGET, "${due.stage.wire}:${outcome.name.lowercase()}")
         if (!outcome.post) return false
         BudgetNotifier.post(app, due)
         return true

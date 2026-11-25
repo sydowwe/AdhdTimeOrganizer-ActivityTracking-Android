@@ -44,6 +44,10 @@ interface PickupLoopDao {
     @Query("SELECT * FROM pickup_loop WHERE sentAtMs IS NULL ORDER BY startMs LIMIT :limit")
     suspend fun unsent(limit: Int): List<PickupLoopEntity>
 
+    /** For the diagnostics export (prompt 24). */
+    @Query("SELECT COUNT(*) FROM pickup_loop WHERE sentAtMs IS NULL")
+    suspend fun unsentCount(): Int
+
     @Query("UPDATE pickup_loop SET sentAtMs = :sentAtMs WHERE id IN (:ids)")
     suspend fun markSent(ids: List<Long>, sentAtMs: Long)
 

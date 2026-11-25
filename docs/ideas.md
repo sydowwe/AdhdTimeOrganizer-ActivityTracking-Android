@@ -220,7 +220,8 @@ per day, per hour, per app, the longest derailments, and per planned activity th
 **In the app since prompt 20 (2026-11-24):** the status screen's "Today" card, the "Counted vs Android" screen with the
 "why they differ" list, and the Digital Wellbeing shortcut there (not beside the budgets card). See `CLAUDE.md` → *Counted vs
 Android*. The web's android dashboard explains the same rules in an info tooltip beside its title (frontend `ab9bc690`).
-**Still open:** recording the flagged gaps in the diagnostics export.
+The flagged gaps are in the diagnostics export since prompt 24 (figures only, no app names). **Still open:** gaps kept over days,
+if one phone's figures turn out to differ systematically.
 
 **Why.** Users will compare our phone total with Digital Wellbeing's and they will differ. If we don't explain
 why, they'll distrust both.
@@ -458,8 +459,9 @@ capture list ("Inbox", made on the first capture). Never lost offline or signed 
 
 ## Smaller ideas
 
-- **Diagnostics export.** "Copy diagnostics" on the status screen: app version, Android version, OEM, device id,
-  outbox counts, cursor, last 20 sync reports (no package names). For bug reports.
+- **Diagnostics export — done 2026-11-25 (prompt 24)**, as a screen with a decision log (`CLAUDE.md` → *Diagnostics*).
+  Not done: the drift and break nudges' "held" is read from their inputs, not said by the policies, and the daily limits
+  don't log a hold at all; a `heldBy` on each policy's step would make it exact.
 - **OEM battery-killer guidance.** On Xiaomi / Huawei / Samsung / OnePlus, link the specific "autostart" or
   "never sleeping apps" setting (dontkillmyapp.com has the list). Battery-optimization exclusion alone doesn't
   cover them.

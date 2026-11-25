@@ -37,6 +37,7 @@ import com.timeorganizer.usagetracker.chime.ChimeAppsList
 import com.timeorganizer.usagetracker.chime.ChimeMonitor
 import com.timeorganizer.usagetracker.chime.ChimePreferences
 import com.timeorganizer.usagetracker.chime.ChimeSchedule
+import com.timeorganizer.usagetracker.diag.DiagnosticsActivity
 import com.timeorganizer.usagetracker.drift.DriftMonitor
 import com.timeorganizer.usagetracker.drift.DriftPreferences
 import com.timeorganizer.usagetracker.ignore.IgnoreStore
@@ -179,6 +180,8 @@ class MainActivity : AppCompatActivity() {
                 updateSyncStatusCard()
             }
         }
+
+        findViewById<View>(R.id.btnDiagnostics).setOnClickListener { startActivity(DiagnosticsActivity.intent(this)) }
 
         btnSyncNow.setOnClickListener {
             TimeOrganizerApp.enqueueSyncNow(this)

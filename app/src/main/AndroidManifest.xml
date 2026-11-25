@@ -168,6 +168,11 @@
             android:name=".today.TotalsCompareActivity"
             android:exported="false" />
 
+        <!-- Diagnostics (prompt 24): the decision log and "Copy diagnostics", from the status screen's sync card. -->
+        <activity
+            android:name=".diag.DiagnosticsActivity"
+            android:exported="false" />
+
         <!--
             The drift nudge's "Back to it" and "Switch plan": records the answer, opens the home screen or the web planner,
             and finishes unseen. Its own empty task, so it never brings the status screen up with it.

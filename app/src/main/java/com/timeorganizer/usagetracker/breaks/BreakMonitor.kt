@@ -2,6 +2,9 @@ package com.timeorganizer.usagetracker.breaks
 
 import android.content.Context
 import com.timeorganizer.usagetracker.data.local.AuthPreferences
+import com.timeorganizer.usagetracker.diag.Decisions
+import com.timeorganizer.usagetracker.diag.DiagLog
+import com.timeorganizer.usagetracker.diag.DiagSource
 import com.timeorganizer.usagetracker.notify.Notifications
 import com.timeorganizer.usagetracker.notify.PhoneSilence
 import com.timeorganizer.usagetracker.now.NowClient
@@ -122,17 +125,32 @@ object BreakMonitor {
         val now = System.currentTimeMillis()
         lastEvaluatedMs = now
 
-        val enabled = prefs.enabled && AuthPreferences.get(app).isLoggedIn && Notifications.canPost(app, Notifications.CHANNEL_BREAKS)
+        val signedIn = AuthPreferences.get(app).isLoggedIn
+        val canPost = Notifications.canPost(app, Notifications.CHANNEL_BREAKS)
+        val enabled = prefs.enabled && signedIn && canPost
         val facts = if (enabled) NowClient.get(now) else null
         val phone = if (enabled) phoneUse(app, facts, now) else PhoneUse.NONE
+        val callOrDnd = PhoneSilence.now(app)
 
-        val step = BreakPolicy.decide(prefs.state, BreakInput(now, facts, phone, PhoneSilence.now(app), enabled, prefs.breakMinutes))
+        val step = BreakPolicy.decide(prefs.state, BreakInput(now, facts, phone, callOrDnd, enabled, prefs.breakMinutes))
         prefs.state = step.state
         when (val action = step.action) {
             is BreakAction.Post -> BreakNotifier.post(app, action.subject, action.breakMs)
             BreakAction.Cancel -> BreakNotifier.cancel(app)
             BreakAction.None -> Unit
         }
+        // Prompt 24's decision log. Held: an open break's nudge is due, the phone is in use, and the server or the phone is quiet.
+        val open = step.state as? BreakState.Open
+        val decision = when {
+            !enabled -> Decisions.off(prefs.enabled, signedIn, canPost)
+            facts == null -> Decisions.NO_ANSWER
+            step.action is BreakAction.Post -> Decisions.POSTED
+            step.action == BreakAction.Cancel -> Decisions.WITHDRAWN
+            open != null && !open.posted && open.nudgeAtMs != null && open.nudgeAtMs <= now && phone.inUse &&
+                (facts.silent || callOrDnd) -> Decisions.held(server = facts.silent, callOrDnd = callOrDnd)
+            else -> null
+        }
+        decision?.let { DiagLog.record(app, DiagSource.BREAK, it, now) }
 
         // Without an answer the watch is left as it was: a flaky network must not end it mid-block.
         if (!enabled || facts != null || step.state !is BreakState.Idle) {

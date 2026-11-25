@@ -3,6 +3,9 @@ package com.timeorganizer.usagetracker.drift
 import android.content.Context
 import com.timeorganizer.usagetracker.data.api.dto.AndroidRuleTarget
 import com.timeorganizer.usagetracker.data.local.AuthPreferences
+import com.timeorganizer.usagetracker.diag.Decisions
+import com.timeorganizer.usagetracker.diag.DiagLog
+import com.timeorganizer.usagetracker.diag.DiagSource
 import com.timeorganizer.usagetracker.ignore.IgnoreStore
 import com.timeorganizer.usagetracker.loops.LoopPreferences
 import com.timeorganizer.usagetracker.notify.NudgeFamily
@@ -155,8 +158,9 @@ object DriftMonitor {
         val prefs = DriftPreferences(app)
         val now = System.currentTimeMillis()
 
-        val enabled = prefs.enabled && AuthPreferences.get(app).isLoggedIn &&
-            Notifications.canPost(app, Notifications.CHANNEL_DRIFT)
+        val signedIn = AuthPreferences.get(app).isLoggedIn
+        val canPost = Notifications.canPost(app, Notifications.CHANNEL_DRIFT)
+        val enabled = prefs.enabled && signedIn && canPost
         val facts = if (enabled) NowClient.get(now) else null
         if (facts != null) KeptDistractions.save(app, facts.distractionPackages)
         val packages = facts?.distractionPackages ?: KeptDistractions.get(app)
@@ -172,17 +176,18 @@ object DriftMonitor {
             emptyList()
         }
 
+        val callOrDnd = PhoneSilence.now(app)
+        val car = PhoneSilence.driving(app)
+        val gapUntil = NudgeGap.heldUntil(app, NudgeFamily.DRIFT, now)
+        val awayUntil = LoopPreferences(app).state.awayUntilMs?.takeIf { it > now }
         val input = DriftInput(
             nowMs = now,
             enabled = enabled,
             facts = facts,
             sittings = sittings,
             ruleActivities = ruleActivities(app),
-            locallySilent = PhoneSilence.now(app) || PhoneSilence.driving(app),
-            heldUntilMs = listOfNotNull(
-                NudgeGap.heldUntil(app, NudgeFamily.DRIFT, now),
-                LoopPreferences(app).state.awayUntilMs?.takeIf { it > now }
-            ).maxOrNull()
+            locallySilent = callOrDnd || car,
+            heldUntilMs = listOfNotNull(gapUntil, awayUntil).maxOrNull()
         )
         val step = DriftPolicy.decide(prefs.state, input)
         prefs.state = step.state
@@ -191,6 +196,19 @@ object DriftMonitor {
             DriftNotifier.post(app, it)
             NudgeGap.posted(app, NudgeFamily.DRIFT, now)
         }
+        // Prompt 24's decision log. "Held" is read from the inputs: a distraction app in front in a block not yet settled
+        // while something holds the nudge, which is when the policy would wait.
+        val decision = when {
+            !enabled -> Decisions.off(prefs.enabled, signedIn, canPost)
+            facts == null -> Decisions.NO_ANSWER
+            step.post != null -> Decisions.POSTED
+            step.cancel -> Decisions.WITHDRAWN
+            facts.current.isNotEmpty() && sittings.any { it.open } && !step.state.done &&
+                (facts.silent || callOrDnd || car || gapUntil != null || awayUntil != null) ->
+                Decisions.held(facts.silent, callOrDnd, car, gapUntil != null, awayUntil != null)
+            else -> null
+        }
+        decision?.let { DiagLog.record(app, DiagSource.DRIFT, it, now) }
 
         // Without an answer the watch is left as it was: a flaky network must not end it mid-block.
         if (!enabled || facts != null) {

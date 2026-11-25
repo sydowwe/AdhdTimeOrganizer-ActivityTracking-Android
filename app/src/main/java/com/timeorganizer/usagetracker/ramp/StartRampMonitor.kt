@@ -5,6 +5,9 @@ import com.timeorganizer.usagetracker.data.api.RetrofitClient
 import com.timeorganizer.usagetracker.data.api.dto.SkipBlockRequest
 import com.timeorganizer.usagetracker.data.api.dto.StartBlockRequest
 import com.timeorganizer.usagetracker.data.local.AuthPreferences
+import com.timeorganizer.usagetracker.diag.Decisions
+import com.timeorganizer.usagetracker.diag.DiagLog
+import com.timeorganizer.usagetracker.diag.DiagSource
 import com.timeorganizer.usagetracker.drift.DriftMonitor
 import com.timeorganizer.usagetracker.loops.LoopPreferences
 import com.timeorganizer.usagetracker.notify.NudgeFamily
@@ -169,20 +172,22 @@ object StartRampMonitor {
         val prefs = StartRampPreferences(app)
         val now = System.currentTimeMillis()
 
-        val enabled = prefs.enabled && AuthPreferences.get(app).isLoggedIn &&
-            Notifications.canPost(app, Notifications.CHANNEL_START_RAMP)
+        val signedIn = AuthPreferences.get(app).isLoggedIn
+        val canPost = Notifications.canPost(app, Notifications.CHANNEL_START_RAMP)
+        val enabled = prefs.enabled && signedIn && canPost
         val facts = if (enabled) NowClient.get(now) else null
 
+        val callOrDnd = PhoneSilence.now(app)
+        val car = PhoneSilence.driving(app)
+        val gapUntil = NudgeGap.heldUntil(app, NudgeFamily.RAMP, now)
+        val awayUntil = LoopPreferences(app).state.awayUntilMs?.takeIf { it > now }
         val input = StartRampInput(
             nowMs = now,
             enabled = enabled,
             blocks = prefs.blocks,
             facts = facts,
-            locallySilent = PhoneSilence.now(app) || PhoneSilence.driving(app),
-            heldUntilMs = listOfNotNull(
-                NudgeGap.heldUntil(app, NudgeFamily.RAMP, now),
-                LoopPreferences(app).state.awayUntilMs?.takeIf { it > now }
-            ).maxOrNull()
+            locallySilent = callOrDnd || car,
+            heldUntilMs = listOfNotNull(gapUntil, awayUntil).maxOrNull()
         )
         val step = StartRampPolicy.decide(prefs.state, input)
         prefs.state = step.state
@@ -191,6 +196,19 @@ object StartRampMonitor {
             StartRampNotifier.post(app, it)
             NudgeGap.posted(app, NudgeFamily.RAMP, now)
         }
+        // Prompt 24's decision log. The policy watches only while a due ramp is held, so that is exact here.
+        val decision = when {
+            !enabled -> Decisions.off(prefs.enabled, signedIn, canPost)
+            facts == null -> Decisions.NO_ANSWER
+            step.post != null -> if (step.post.lateByMs >= StartRampPolicy.MINUTE_MS) "posted:late" else Decisions.POSTED
+            step.cancel -> Decisions.WITHDRAWN
+            step.watchUntilMs != null -> Decisions.held(
+                server = facts.silent, callOrDnd = callOrDnd, car = car, gap = gapUntil != null, away = awayUntil != null,
+                desk = !facts.deskIdle, timer = facts.timerRunning == true
+            )
+            else -> null
+        }
+        decision?.let { DiagLog.record(app, DiagSource.RAMP, it, now) }
 
         // Without an answer the wake and the watch are left as they were: a flaky network must not lose a block's start.
         if (!enabled || facts != null) {

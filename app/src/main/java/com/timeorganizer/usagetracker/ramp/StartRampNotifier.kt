@@ -25,6 +25,9 @@ object StartRampNotifier {
     /** The intent extra every action carries: the block the ramp is about, so a press acts on its own block. */
     const val EXTRA_BLOCK_ID = "blockId"
 
+    /** The wake's planned instant, for the diagnostics' "alarm: late" line. */
+    const val EXTRA_PLANNED_MS = "plannedMs"
+
     fun post(context: Context, nudge: StartRampNudge) {
         val block = nudge.block
         val lateMinutes = (nudge.lateByMs / StartRampPolicy.MINUTE_MS).toInt()
@@ -63,7 +66,9 @@ object StartRampNotifier {
     /** Replaces the planned wake; `null` cancels it. */
     fun scheduleWake(context: Context, atMs: Long?) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
-        val wake = broadcast(context, StartRampActionReceiver.ACTION_WAKE, blockId = 0L)
+        // When it was planned rides along, so the diagnostics can say how late it came (prompt 24). Extras don't change
+        // which PendingIntent this is, so the cancel still matches.
+        val wake = broadcast(context, StartRampActionReceiver.ACTION_WAKE, blockId = 0L) { putExtra(EXTRA_PLANNED_MS, atMs ?: 0L) }
         if (atMs == null) alarms.cancel(wake) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, wake)
     }
 
@@ -80,10 +85,15 @@ object StartRampNotifier {
     }
 
     /** One request code per action, so their extras never overwrite each other's. */
-    private fun broadcast(context: Context, action: String, blockId: Long): PendingIntent = PendingIntent.getBroadcast(
+    private fun broadcast(
+        context: Context,
+        action: String,
+        blockId: Long,
+        extras: Intent.() -> Unit = {}
+    ): PendingIntent = PendingIntent.getBroadcast(
         context,
         Notifications.ID_START_RAMP * 10 + StartRampActionReceiver.ACTIONS.indexOf(action),
-        Intent(context, StartRampActionReceiver::class.java).setAction(action).putExtra(EXTRA_BLOCK_ID, blockId),
+        Intent(context, StartRampActionReceiver::class.java).setAction(action).putExtra(EXTRA_BLOCK_ID, blockId).apply(extras),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
 

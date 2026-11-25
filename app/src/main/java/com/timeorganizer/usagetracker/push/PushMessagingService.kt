@@ -3,6 +3,8 @@ package com.timeorganizer.usagetracker.push
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.timeorganizer.usagetracker.data.local.AuthPreferences
+import com.timeorganizer.usagetracker.diag.DiagLog
+import com.timeorganizer.usagetracker.diag.DiagSource
 
 /**
  * FCM's entry point (prompt 22). A message is data only, so it arrives here whether the app is open or not, and the app
@@ -13,9 +15,18 @@ import com.timeorganizer.usagetracker.data.local.AuthPreferences
 class PushMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
-        if (!AuthPreferences.get(applicationContext).isLoggedIn) return
-        val parsed = PushMessage.parse(message.data) ?: return
+        if (!AuthPreferences.get(applicationContext).isLoggedIn) {
+            DiagLog.record(applicationContext, DiagSource.PUSH, "dropped:signed-out")
+            return
+        }
+        val parsed = PushMessage.parse(message.data)
+        if (parsed == null) {
+            DiagLog.record(applicationContext, DiagSource.PUSH, "dropped:unreadable")
+            return
+        }
         PushNotifier.post(applicationContext, parsed)
+        // Never the words or the kind (prompt 24): only that one arrived and was handed to the notifier.
+        DiagLog.record(applicationContext, DiagSource.PUSH, "received")
     }
 
     override fun onNewToken(token: String) {

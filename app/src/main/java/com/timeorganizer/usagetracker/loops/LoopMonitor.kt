@@ -2,6 +2,9 @@ package com.timeorganizer.usagetracker.loops
 
 import android.content.Context
 import com.timeorganizer.usagetracker.data.local.AuthPreferences
+import com.timeorganizer.usagetracker.diag.Decisions
+import com.timeorganizer.usagetracker.diag.DiagLog
+import com.timeorganizer.usagetracker.diag.DiagSource
 import com.timeorganizer.usagetracker.notify.NudgeFamily
 import com.timeorganizer.usagetracker.notify.NudgeGap
 import com.timeorganizer.usagetracker.notify.Notifications
@@ -145,9 +148,11 @@ object LoopMonitor {
         val prefs = LoopPreferences(app)
         val now = System.currentTimeMillis()
 
-        val enabled = prefs.enabled && AuthPreferences.get(app).isLoggedIn &&
-            Notifications.canPost(app, Notifications.CHANNEL_LOOP_CHECK)
+        val signedIn = AuthPreferences.get(app).isLoggedIn
+        val canPost = Notifications.canPost(app, Notifications.CHANNEL_LOOP_CHECK)
+        val enabled = prefs.enabled && signedIn && canPost
         if (!enabled) {
+            Decisions.off(prefs.enabled, signedIn, canPost)?.let { DiagLog.record(app, DiagSource.LOOP, it, now) }
             apply(app, LoopPolicy.off(prefs.state, now), now)
             ForegroundWatcher.stop(app, WATCH_REASON)
             return@withLock
@@ -165,8 +170,18 @@ object LoopMonitor {
 
         val facts = LoopFacts(now, pickups, sittings, excluded(app, sittings), prefs.notCounted, prefs.sawUnlock)
         // Another nudge in the last 10 minutes skips the check-in like a call does (`NudgeGap`); the loop is still stored.
-        val quiet = PhoneSilence.now(app) || NudgeGap.heldUntil(app, NudgeFamily.LOOP, now) != null
-        apply(app, LoopPolicy.decide(prefs.state, facts, quiet), now)
+        val callOrDnd = PhoneSilence.now(app)
+        val gap = NudgeGap.heldUntil(app, NudgeFamily.LOOP, now) != null
+        val before = prefs.state
+        val step = LoopPolicy.decide(before, facts, callOrDnd || gap)
+        apply(app, step, now)
+        // Prompt 24's decision log: a loop's check-in, a loop begun in silence (skipped, never asked later), a loop over.
+        val begun = step.state.loop?.takeIf { it.startMs != before.loop?.startMs }
+        when {
+            step.checkIn != null -> DiagLog.record(app, DiagSource.LOOP, Decisions.POSTED, now)
+            begun?.answer == LoopAnswer.SILENCED -> DiagLog.record(app, DiagSource.LOOP, Decisions.skipped(callOrDnd, gap), now)
+        }
+        if (step.ended != null) DiagLog.record(app, DiagSource.LOOP, "loop-ended", now)
     }
 
     /** Called under [mutex]: the state first, then what the step says to show. */

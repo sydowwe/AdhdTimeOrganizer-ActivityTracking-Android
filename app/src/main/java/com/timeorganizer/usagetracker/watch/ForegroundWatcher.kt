@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.timeorganizer.usagetracker.diag.DiagLog
+import com.timeorganizer.usagetracker.diag.DiagSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.concurrent.CopyOnWriteArraySet
@@ -70,12 +72,15 @@ object ForegroundWatcher {
         update(app) { it.watch(reason, untilMs) }
         if (running) return true
 
+        // The reason is one of the features' constants ("drift", "loop", …), never a name.
         return try {
             ContextCompat.startForegroundService(app, Intent(app, ForegroundWatchService::class.java))
+            DiagLog.record(app, DiagSource.WATCH, "started:$reason")
             true
         } catch (_: IllegalStateException) {
             // ForegroundServiceStartNotAllowedException (API 31+) is one.
             update(app) { it.stop(reason) }
+            DiagLog.record(app, DiagSource.WATCH, "start-refused:$reason")
             false
         }
     }

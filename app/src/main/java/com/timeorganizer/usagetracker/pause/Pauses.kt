@@ -3,6 +3,8 @@ package com.timeorganizer.usagetracker.pause
 import android.content.Context
 import com.timeorganizer.usagetracker.data.local.outbox.OutboxDatabase
 import com.timeorganizer.usagetracker.data.local.outbox.PauseRangeEntity
+import com.timeorganizer.usagetracker.diag.DiagLog
+import com.timeorganizer.usagetracker.diag.DiagSource
 import com.timeorganizer.usagetracker.now.NowClient
 import com.timeorganizer.usagetracker.today.TodayWidget
 import java.time.ZoneId
@@ -29,6 +31,7 @@ object Pauses {
         if (dao.activePause(nowMs) == null) {
             val end = PausePolicy.endMs(length, nowMs, morning(context, nowMs, ask = false))
             dao.insertPause(PauseRangeEntity(startMs = nowMs, endMs = end))
+            DiagLog.record(context, DiagSource.PAUSE, "started:${length.name.lowercase()}", nowMs)
         }
         PauseNotifier.refresh(context, nowMs)
         TodayWidget.refresh(context)
@@ -37,7 +40,10 @@ object Pauses {
     /** Ends the pause going now; one that began this very millisecond leaves no range behind. */
     suspend fun resume(context: Context, nowMs: Long = System.currentTimeMillis()) {
         val dao = dao(context)
-        dao.activePause(nowMs)?.let { if (it.startMs >= nowMs) dao.deletePause(it.id) else dao.endPause(it.id, nowMs) }
+        dao.activePause(nowMs)?.let {
+            if (it.startMs >= nowMs) dao.deletePause(it.id) else dao.endPause(it.id, nowMs)
+            DiagLog.record(context, DiagSource.PAUSE, "resumed", nowMs)
+        }
         PauseNotifier.refresh(context, nowMs)
         TodayWidget.refresh(context)
     }

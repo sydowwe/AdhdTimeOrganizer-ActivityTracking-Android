@@ -814,6 +814,13 @@
                     android:text="@string/btn_refresh_status"
                     style="@style/Widget.Material3.Button.OutlinedButton" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDiagnostics"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/btn_diagnostics"
+                    style="@style/Widget.Material3.Button.TextButton" />
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

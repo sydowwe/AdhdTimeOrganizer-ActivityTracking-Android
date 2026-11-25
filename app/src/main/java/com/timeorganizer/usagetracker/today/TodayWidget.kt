@@ -12,6 +12,8 @@ import android.widget.RemoteViews
 import com.timeorganizer.usagetracker.MainActivity
 import com.timeorganizer.usagetracker.R
 import com.timeorganizer.usagetracker.data.local.AuthPreferences
+import com.timeorganizer.usagetracker.diag.DiagLog
+import com.timeorganizer.usagetracker.diag.DiagSource
 import com.timeorganizer.usagetracker.ignore.IgnoreStore
 import com.timeorganizer.usagetracker.now.NowClient
 import com.timeorganizer.usagetracker.pause.PauseNotifier
@@ -98,6 +100,7 @@ object TodayWidget {
         val blocks = prefs.blocks
         val pause = Pauses.active(app, nowMs)
         manager.updateAppWidget(ids, views(app, summary(app, nowMs, zone), pause, WidgetPlan.current(blocks, nowMs)))
+        DiagLog.record(app, DiagSource.WIDGET, if (ask) "drawn:after-sync" else "drawn", nowMs)
         lookAgainAt(app, WidgetPlan.nextRefreshMs(blocks, pause, TodaySummary.nextDayStartMs(nowMs, zone), nowMs))
     }
 

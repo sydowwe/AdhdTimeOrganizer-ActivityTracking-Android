@@ -74,6 +74,8 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `ignore/IgnoredAppsActivity.kt`, `ignore/IgnoreDialogs.kt` | The "Ignored apps" screen (the week's apps + every ignored one, Ignore / Stop ignoring); the one-line confirmations it shares with the review |
 | `push/PushMessage.kt`, `push/PushRegistrationPolicy.kt` | **Pure.** Push from the server (prompt 22): FCM's data fields → the message (id, kind, words, buttons), its channel by kind (`ServerChannel`), where a tap goes; when to register with the server |
 | `push/PushSetup.kt`, `push/PushRegistrar.kt`, `push/PushMessagingService.kt`, `push/PushNotifier.kt`, `push/PushActionReceiver.kt` | Firebase started by hand from `BuildConfig.FIREBASE_*`; `PUT` / `DELETE tracker/android/push-device` (a network-bound job; unregister on sign-out); FCM's entry point (dropped while signed out); the notification; its buttons → `tracker/android/notifications/{id}/action/{action}` |
+| `diag/DiagRing.kt`, `diag/Decisions.kt`, `diag/DiagnosticsReport.kt` | **Pure.** The decision log (prompt 24): a ring of codes that keeps out anything but a lowercase code, the last 20 sync reports, their line format; the codes every recorder uses; the export's text |
+| `diag/DiagLog.kt`, `diag/DiagnosticsReader.kt`, `diag/DiagnosticsActivity.kt` | Where the log and the reports are kept (`diagnostics` prefs); gathering the export's facts; the "Diagnostics" screen and **Copy diagnostics** |
 | `util/InstalledApps.kt` | Labels, icons, launcher entries and the home apps from `PackageManager`, within what `<queries>` makes visible |
 | `util/Tiles.kt` | `openAndCollapse`: what both tiles do with a tap, with API 34's `PendingIntent` branch |
 | `worker/UsageSyncWorker.kt`, `TimeOrganizerApp.kt` | WorkManager entry point; periodic + "Sync Now" scheduling, the sync on leaving the app |
@@ -809,7 +811,8 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   (`com.google.android.apps.wellbeing`) by their launch entry, both named in the manifest's `<queries>`; hidden when neither
   has one. Its app timers *block*; our daily limits only remind. **Not seen on a device**; a phone that hides Digital
   Wellbeing's icon may have no launch entry.
-- **Flagged gaps aren't recorded anywhere yet.** The diagnostics export (prompt 24, `docs/status.md`) should carry them.
+- **The diagnostics export carries the flagged gaps** (prompt 24): how many rows are flagged and each one's two figures,
+  biggest gap first, never which app (decision 20-5). Nothing is kept over days.
 
 ### Push from the server (prompt 22, 2026-10-30)
 - **What it is:** the server's own notifications — a reminder, a to-do or routine item coming due, a timer phase ending, a
@@ -939,6 +942,29 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   entry and every home app visible, which is all the labels, icons, the screen and the home drop need. **The cost:**
   an app with no launcher entry (a separate in-call screen, a system dialog) is invisible, so its sessions go out with
   the package name as their label, and the screen never offers it (the evening review still can).
+
+### Diagnostics (prompt 24, 2026-11-25)
+- **What it is:** "Diagnostics" on the status screen's sync card opens a screen with one block of text and **Copy
+  diagnostics**, for a bug report: the build and server, Android and the maker / model, the device id, signed in or why
+  not, the set-once settings (usage access, battery exemption, notifications, hibernation, the maker's background setting),
+  the outbox's counts and three cursors, Counted vs Android's totals and flagged gaps, the last 20 sync reports and the
+  decision log. Read on every resume; **nothing is sent anywhere** — the user pastes it.
+- **Nothing personal, by construction** (`DiagnosticsReportTest` builds one from package names, labels, an activity name,
+  an email and a token and checks none comes out): the comparison gives only figures, and the log holds only **codes**.
+- **The decision log** (`DiagLog`, `DiagRing`): up to 150 lines of `source code`, newest first on screen. A code is a
+  lowercase token the app makes from its own constants — `posted`, `withdrawn`, `off:switch` / `off:signed-out` /
+  `off:no-channel`, `no-answer`, `held:<reasons>`, `skipped:<reasons>` (`Decisions`); anything else (a dot, a capital, a
+  space, an `@`, over 64 characters) is stored as `redacted`. **Never pass a name, a package, a label or server text** to
+  `DiagLog.record`. The same decision again from the same source adds to its line ("×12 since 14:02"), written at most once a
+  minute; a new decision is written at once. Kept across sign-outs and account switches: it is the phone's, not the person's.
+- **Who records what:** the six nudges after each evaluation (off and why, no answer, posted, withdrawn; held with its
+  reasons — exact for the start ramp, read from the inputs for the drift and break nudges; the chime's and loop check's
+  `skipped`; each daily-limit stage's claim answer, `approaching:claimed`), the ramp's wake (`alarm:late-3m`), the watcher
+  (`started:<reason>` / `start-refused:<reason>`, the reasons being the features' constants), push (`received`,
+  `dropped:signed-out`, `dropped:unreadable` — never its words or kind), the update check, the widget's draws, pauses, and the
+  sync's first read of a notification interruption (`interruptions-read`, prompt 15's event 12). A new feature that decides
+  something worth checking on a device records it the same way.
+- **The reports** are the `SyncReport` each run writes, the last 20, beside the status screen's one.
 
 ### Privacy and logging
 - No email, name, password or token in logs. The OkHttp logger is `BASIC` in debug and off in release, with

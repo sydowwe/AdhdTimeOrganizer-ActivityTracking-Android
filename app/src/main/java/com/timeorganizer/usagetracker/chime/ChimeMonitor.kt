@@ -2,6 +2,9 @@ package com.timeorganizer.usagetracker.chime
 
 import android.content.Context
 import com.timeorganizer.usagetracker.data.local.AuthPreferences
+import com.timeorganizer.usagetracker.diag.Decisions
+import com.timeorganizer.usagetracker.diag.DiagLog
+import com.timeorganizer.usagetracker.diag.DiagSource
 import com.timeorganizer.usagetracker.notify.NudgeFamily
 import com.timeorganizer.usagetracker.notify.NudgeGap
 import com.timeorganizer.usagetracker.notify.Notifications
@@ -104,9 +107,12 @@ object ChimeMonitor {
         val chosenNow = prefs.choices.chosen(KeptDistractions.get(app))
         chosen = chosenNow
 
-        val enabled = prefs.enabled && chosenNow.isNotEmpty() && AuthPreferences.get(app).isLoggedIn &&
-            Notifications.canPost(app, Notifications.CHANNEL_TIME_CHIME)
+        val signedIn = AuthPreferences.get(app).isLoggedIn
+        val canPost = Notifications.canPost(app, Notifications.CHANNEL_TIME_CHIME)
+        val enabled = prefs.enabled && chosenNow.isNotEmpty() && signedIn && canPost
         if (!enabled) {
+            val off = if (prefs.enabled && chosenNow.isEmpty()) "off:no-apps" else Decisions.off(prefs.enabled, signedIn, canPost)
+            off?.let { DiagLog.record(app, DiagSource.CHIME, it, now) }
             prefs.state = ChimeState.NONE
             ForegroundWatcher.stop(app, WATCH_REASON)
             replaceRecheck(app, null)
@@ -120,12 +126,22 @@ object ChimeMonitor {
             emptyList() // usage access is off; the status screen says so
         }
         // Another nudge in the last 10 minutes skips a chime like a call does (`NudgeGap`): a late "15 m" is wrong by then.
-        val quiet = PhoneSilence.now(app) || NudgeGap.heldUntil(app, NudgeFamily.CHIME, now) != null
-        val step = ChimeSchedule.decide(prefs.state, ChimeInput(now, sittings, prefs.intervalMinutes, quiet))
+        val callOrDnd = PhoneSilence.now(app)
+        val gap = NudgeGap.heldUntil(app, NudgeFamily.CHIME, now) != null
+        val quiet = callOrDnd || gap
+        val before = prefs.state
+        val step = ChimeSchedule.decide(before, ChimeInput(now, sittings, prefs.intervalMinutes, quiet))
         prefs.state = step.state
         step.chime?.let {
             ChimeNotifier.post(app, it)
             NudgeGap.posted(app, NudgeFamily.CHIME, now)
+        }
+        // Prompt 24's decision log: a chime said, or a mark passed in silence (skipped, never said later).
+        val markPassed = step.state.chimedMs > 0L &&
+            (step.state.stretchStartMs != before.stretchStartMs || step.state.chimedMs > before.chimedMs)
+        when {
+            step.chime != null -> DiagLog.record(app, DiagSource.CHIME, Decisions.POSTED, now)
+            quiet && markPassed -> DiagLog.record(app, DiagSource.CHIME, Decisions.skipped(callOrDnd, gap), now)
         }
         replaceRecheck(app, step.recheckAtMs)
     }

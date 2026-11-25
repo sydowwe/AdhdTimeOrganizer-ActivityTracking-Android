@@ -15,6 +15,7 @@ import androidx.room.Transaction
 import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.timeorganizer.usagetracker.diag.OutboxCounts
 
 /**
  * A session built from the usage log, waiting to be sent — or sent, and kept until the cursor has passed its
@@ -218,6 +219,17 @@ abstract class OutboxDao {
 
     @Query("SELECT COUNT(*) FROM pending_session WHERE sentAtMs IS NULL")
     abstract suspend fun unsentCount(): Int
+
+    /** The diagnostics export's counts (prompt 24): what each table holds, sent and not. Counts only, never a row. */
+    @Query(
+        "SELECT " +
+            "(SELECT COUNT(*) FROM pending_session WHERE sentAtMs IS NULL) AS sessionsUnsent, " +
+            "(SELECT COUNT(*) FROM pending_session WHERE sentAtMs IS NOT NULL) AS sessionsSent, " +
+            "(SELECT COUNT(*) FROM pending_pickup WHERE sentAtMs IS NULL) AS pickupsUnsent, " +
+            "(SELECT COUNT(*) FROM pending_interruption WHERE sentAtMs IS NULL) AS interruptionsUnsent, " +
+            "(SELECT COUNT(*) FROM pending_derailment WHERE sentAtMs IS NULL) AS derailmentsUnsent"
+    )
+    abstract suspend fun counts(): OutboxCounts
 
     @Query("UPDATE pending_session SET sentAtMs = :sentAtMs WHERE id IN (:ids)")
     abstract suspend fun markSent(ids: List<Long>, sentAtMs: Long)

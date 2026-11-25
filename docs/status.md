@@ -39,9 +39,8 @@ the breaker, in `CLAUDE.md` (*The wire contract*). Things a later change must re
 1. CI workflow (`testDebugUnitTest`, `lintDebug`, `minifyReleaseWithR8` or an unsigned release); check that
    Robolectric + `MigrationTestHelper` can run the Room migrations; a `SyncEngine` test with a fake `ApiService`,
    including the breaker end to end. There is no `kotlinx-coroutines-test` dependency yet.
-2. Diagnostics screen (privacy-safe ring buffer + "Copy diagnostics"), then a device pass over the six unverified
-   features and the fixes above. The export should carry the comparison's flagged gaps (prompt 20,
-   `TotalsComparison.rows` where `flagged`), without package names unless the owner says otherwise.
+2. ~~Diagnostics screen~~ built 2026-11-25 (prompt 24, `CLAUDE.md` → *Diagnostics*), with the flagged gaps. Next: a
+   device pass over the six unverified features and the fixes above, reading the decision log on each phone.
 3. Status-screen reshape, plus the review's UX and security points. Prompt 20's "Today" card is its own card on
    purpose, so the reshape can move it.
    Optional cleanups: the shared monitor runner; a status-screen line when the breaker tripped (today it shows as
