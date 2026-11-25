@@ -23,8 +23,9 @@ _Last updated: 2026-11-24._
 - **1.8.0 (code 12), tag `v1.8.0`, is published on the test server** (prompt 28, decision 28-k): `test-release -Publish`
   uploaded it 2026-11-25, SHA-256 `cb120e94…c39711`. It carries prompt 20 and the debug update check. The web app's
   public `/android` page offers it once the test site's deploy carries it (it didn't yet when checked); the direct
-  download is `https://test.backend.adhdtimeorganizer.com/api/android-release/12/apk`. **Not installed anywhere yet**:
-  the S23 install from the page, and the update notification on a phone, are unverified.
+  download is `https://test.backend.adhdtimeorganizer.com/api/android-release/12/apk`. **Installed on the S23 from the
+  page** (owner, 2026-11-25), its first build. The page is live on the test site. Unverified: the update notification on a
+  phone (the first is due with 1.8.1) and 1.8.0 on the Xiaomi.
 
 ## Review follow-up ([review-2026-11-10.md](review-2026-11-10.md))
 
