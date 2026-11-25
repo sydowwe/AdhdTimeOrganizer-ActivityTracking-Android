@@ -2,7 +2,12 @@ package com.timeorganizer.usagetracker
 
 import android.app.Application
 import android.content.Context
+import android.os.Build
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.BackoffPolicy
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -13,6 +18,7 @@ import com.timeorganizer.usagetracker.breaks.BreakMonitor
 import com.timeorganizer.usagetracker.budget.BudgetMonitor
 import com.timeorganizer.usagetracker.chime.ChimeMonitor
 import com.timeorganizer.usagetracker.data.api.RetrofitClient
+import com.timeorganizer.usagetracker.data.local.AuthPreferences
 import com.timeorganizer.usagetracker.drift.DriftMonitor
 import com.timeorganizer.usagetracker.loops.LoopMonitor
 import com.timeorganizer.usagetracker.notify.Notifications
@@ -40,6 +46,20 @@ class TimeOrganizerApp : Application() {
         BudgetMonitor.install(this)
         enqueuePeriodicSync(this)
         PushRegistrar.enqueue(this)
+        syncOnLeavingTheApp()
+    }
+
+    /**
+     * When the app's last screen goes to the background (prompt 24), a sync, so what the user just saw counted is on the
+     * server within a minute rather than at the next period. The process's stop, not the status screen's: that one also
+     * stops each time it opens one of the app's own screens. Signed out there is nothing to send.
+     */
+    private fun syncOnLeavingTheApp() {
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStop(owner: LifecycleOwner) {
+                if (AuthPreferences.get(this@TimeOrganizerApp).isLoggedIn) enqueueSyncOnLeave(this@TimeOrganizerApp)
+            }
+        })
     }
 
     companion object {
@@ -67,6 +87,24 @@ class TimeOrganizerApp : Application() {
                 Constants.SYNC_NOW_WORK_NAME,
                 ExistingWorkPolicy.KEEP,
                 OneTimeWorkRequestBuilder<UsageSyncWorker>().build()
+            )
+        }
+
+        /**
+         * The sync on leaving the app: "Sync Now"'s unique name and `KEEP`, so one already queued or running covers it.
+         * Expedited on Android 12+ only, falling back to ordinary work once the quota is spent. Below 12 WorkManager runs
+         * expedited work as a foreground service, which needs a notification (`getForegroundInfo`) this worker doesn't
+         * have, so there it is an ordinary one-off — still minutes sooner than the next period.
+         */
+        fun enqueueSyncOnLeave(context: Context) {
+            val request = OneTimeWorkRequestBuilder<UsageSyncWorker>()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+            }
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                Constants.SYNC_NOW_WORK_NAME,
+                ExistingWorkPolicy.KEEP,
+                request.build()
             )
         }
     }

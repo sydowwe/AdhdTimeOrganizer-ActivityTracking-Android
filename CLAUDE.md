@@ -76,7 +76,7 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `push/PushSetup.kt`, `push/PushRegistrar.kt`, `push/PushMessagingService.kt`, `push/PushNotifier.kt`, `push/PushActionReceiver.kt` | Firebase started by hand from `BuildConfig.FIREBASE_*`; `PUT` / `DELETE tracker/android/push-device` (a network-bound job; unregister on sign-out); FCM's entry point (dropped while signed out); the notification; its buttons → `tracker/android/notifications/{id}/action/{action}` |
 | `util/InstalledApps.kt` | Labels, icons, launcher entries and the home apps from `PackageManager`, within what `<queries>` makes visible |
 | `util/Tiles.kt` | `openAndCollapse`: what both tiles do with a tap, with API 34's `PendingIntent` branch |
-| `worker/UsageSyncWorker.kt`, `TimeOrganizerApp.kt` | WorkManager entry point; periodic + "Sync Now" scheduling |
+| `worker/UsageSyncWorker.kt`, `TimeOrganizerApp.kt` | WorkManager entry point; periodic + "Sync Now" scheduling, the sync on leaving the app |
 | `LoginActivity.kt`, `MainActivity.kt` | Password or Google sign-in, then 2FA; status screen (red banner while usage access is off, amber while setup is unfinished) |
 | `auth/GoogleSignIn.kt` | Credential Manager's "Sign in with Google" → the ID token the server verifies |
 | `SettingsActivity.kt` | The set-once things: usage access, battery-optimization exemption, notification permission — a check and "Manage" (the system page; an app can't revoke these itself) once granted. Opens by itself on first run |
@@ -342,6 +342,10 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   alone (bisected to one). Sent rows stay until the cursor passes their start, so a re-read cannot queue them
   again. Unsent rows are bounded: 30 days, 50 000 rows, oldest first.
 - One `SyncEngine.run` at a time (process-wide `Mutex`); "Sync Now" is unique work with `KEEP`.
+- **Leaving the app syncs (prompt 24):** when its last screen goes to the background (`ProcessLifecycleOwner`'s stop,
+  signed in only), `enqueueSyncOnLeave` queues a run under "Sync Now"'s name and `KEEP`, **expedited on Android 12+ only**
+  (ordinary work once the quota is spent). Below 12 expedited work is a foreground service needing `getForegroundInfo`,
+  which the worker doesn't have, so there it is an ordinary one-off.
 - The periodic request has **no network or battery constraint** (recording needs neither) and is enqueued with
   `UPDATE` on every app start, so a force-stop is undone by opening the app.
 - A different account signing in drops the outbox (`SyncEngine.onSignedIn`): those were someone else's sessions.
