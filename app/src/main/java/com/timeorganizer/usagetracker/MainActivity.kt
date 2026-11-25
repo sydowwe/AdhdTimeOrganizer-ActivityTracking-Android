@@ -66,7 +66,9 @@ import com.timeorganizer.usagetracker.today.TodayWidget
 import com.timeorganizer.usagetracker.today.TotalsCompareActivity
 import com.timeorganizer.usagetracker.today.TotalsReader
 import com.timeorganizer.usagetracker.update.UpdateChecker
+import com.timeorganizer.usagetracker.util.AppHibernation
 import com.timeorganizer.usagetracker.util.Constants
+import com.timeorganizer.usagetracker.util.HibernationState
 import com.timeorganizer.usagetracker.util.InstalledApps
 import com.timeorganizer.usagetracker.util.PermissionHelper
 import com.timeorganizer.usagetracker.util.applySystemBarInsets
@@ -89,7 +91,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var bannerUsageAccess: View
     private lateinit var btnGrantPermission: Button
 
-    // Setup banner: battery exemption and notifications, both set on the settings screen
+    // Setup banner: battery exemption, app hibernation and notifications, all set on the settings screen
     private lateinit var bannerSetup: View
     private lateinit var tvSetupBanner: TextView
 
@@ -571,16 +573,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateSetupBanner() {
-        val missing = buildList {
-            if (!PermissionHelper.isIgnoringBatteryOptimizations(this@MainActivity)) {
-                add(getString(R.string.setup_banner_battery))
+        lifecycleScope.launch {
+            // Read off the main thread; on Android 11 it may ask the Play Store's backport (prompt 24).
+            val hibernation = AppHibernation.state(this@MainActivity)
+            val missing = buildList {
+                if (!PermissionHelper.isIgnoringBatteryOptimizations(this@MainActivity)) {
+                    add(getString(R.string.setup_banner_battery))
+                }
+                if (hibernation == HibernationState.RESTRICTED) {
+                    add(getString(R.string.setup_banner_hibernation))
+                }
+                if (!Notifications.canPost(this@MainActivity, Notifications.CHANNEL_SYNC_PROBLEMS)) {
+                    add(getString(R.string.setup_banner_notifications))
+                }
             }
-            if (!Notifications.canPost(this@MainActivity, Notifications.CHANNEL_SYNC_PROBLEMS)) {
-                add(getString(R.string.setup_banner_notifications))
-            }
+            tvSetupBanner.text = missing.joinToString("\n")
+            bannerSetup.visibility = if (missing.isEmpty()) View.GONE else View.VISIBLE
         }
-        tvSetupBanner.text = missing.joinToString("\n")
-        bannerSetup.visibility = if (missing.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun updateSyncStatusCard() {

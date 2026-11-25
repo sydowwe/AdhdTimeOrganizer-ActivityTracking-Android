@@ -79,7 +79,8 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `worker/UsageSyncWorker.kt`, `TimeOrganizerApp.kt` | WorkManager entry point; periodic + "Sync Now" scheduling, the sync on leaving the app |
 | `LoginActivity.kt`, `MainActivity.kt` | Password or Google sign-in, then 2FA; status screen (red banner while usage access is off, amber while setup is unfinished) |
 | `auth/GoogleSignIn.kt` | Credential Manager's "Sign in with Google" → the ID token the server verifies |
-| `SettingsActivity.kt` | The set-once things: usage access, battery-optimization exemption, notification permission — a check and "Manage" (the system page; an app can't revoke these itself) once granted. Opens by itself on first run |
+| `SettingsActivity.kt` | The set-once things: usage access, battery-optimization exemption, app hibernation, notification permission — a check and "Manage" (the system page; an app can't revoke these itself) once granted. Opens by itself on first run |
+| `util/HibernationState.kt`, `util/AppHibernation.kt` | **Pure** `HibernationState` (prompt 24): `getUnusedAppRestrictionsStatus` → restricted / exempt / no such feature / unreadable; reading it off the main thread and opening "Pause app activity if unused" |
 
 `app/schemas/` holds Room's exported schemas, one folder per database (`outbox.db`, `loops.db` since prompt 12, `capture.db` since 18). Commit
 them with any entity change and write a real migration (its SQL copied from the exported `createSql`, as prompt 14's
@@ -392,7 +393,13 @@ tasks race to write its new schema file. The file is fine once one of them has; 
 - **`POST_NOTIFICATIONS` (API 33+) is asked for only from the settings screen's Notifications card**, which says
   in one line what it is for — never as a system dialog at launch. The settings screen opens by itself once, on the
   first open of the status screen after install; after that, the gear and the status screen's amber setup banner
-  (shown while the battery exemption or notifications are missing) lead to it. Once the system stops showing its
+  (shown while the battery exemption or notifications are missing, or Android may hibernate the app) lead to it.
+- **App hibernation (prompt 24):** an app not opened for a few months can be hibernated (Android 11+ revokes its
+  permissions; 12+ also stops its jobs, the sync with them), and it is on by default for every app. The settings card reads
+  `PackageManagerCompat.getUnusedAppRestrictionsStatus` (`HibernationState`) and offers
+  `IntentCompat.createManageUnusedAppRestrictionsIntent`; hidden where there is no such feature or the status can't be read.
+  A restricted app is a line in the amber banner (the owner, 2026-11-25), so every install sees it once until it's turned
+  off. Once the system stops showing its
   dialog, the card opens the app's notification settings instead. Every post goes through `Notifications.post`, which checks the
   permission, the app switch and the channel.
 - **"Sync blocked" is one notification, posted once per condition** (`SyncBlockedDecider`): usage access off

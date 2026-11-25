@@ -27,6 +27,13 @@
     <string name="battery_not_optimized">Battery optimization excluded</string>
     <string name="btn_exclude_battery">Exclude from Battery Optimization</string>
 
+    <!-- App hibernation card (prompt 24) -->
+    <string name="hibernation_title">Pause if unused</string>
+    <string name="hibernation_restricted">Android may pause this app after a few months without opening it, and a paused app stops syncing. Turn off \"Pause app activity if unused\" on the next page.</string>
+    <string name="hibernation_exempt">Android won\'t pause this app for being unused</string>
+    <string name="btn_turn_off_hibernation">Turn off pausing</string>
+    <string name="setup_banner_hibernation">Android may pause the app if it isn\'t opened for months</string>
+
     <!-- Notifications card -->
     <string name="notifications_on">Notifications on — you\'ll hear when syncing stops, and about the evening review</string>
     <string name="notifications_off">Notifications off — the app can\'t tell you when syncing stops (signed out, usage access lost, a day without sending) or ask about the evening review</string>

@@ -8,14 +8,19 @@ import android.view.View
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.timeorganizer.usagetracker.notify.Notifications
+import com.timeorganizer.usagetracker.util.AppHibernation
+import com.timeorganizer.usagetracker.util.HibernationState
 import com.timeorganizer.usagetracker.util.PermissionHelper
+import kotlinx.coroutines.launch
 import com.timeorganizer.usagetracker.util.applySystemBarInsets
 
 /**
- * The things set once: usage access, the battery-optimization exemption and the notification permission. Opened by
- * the gear on the status screen, and by itself the first time the status screen opens after install. The status
- * screen shows a red banner while usage access is off and an amber one while either of the others is missing.
+ * The things set once: usage access, the battery-optimization exemption, app hibernation (prompt 24, shown only where
+ * Android can pause an unused app) and the notification permission. Opened by the gear on the status screen, and by
+ * itself the first time the status screen opens after install. The status screen shows a red banner while usage access
+ * is off and an amber one while any of the others is missing.
  *
  * A granted card shows a check and "Manage", which opens the system's page for it: an app cannot give any of these
  * up itself, so there is no "revoke" here.
@@ -25,6 +30,10 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var usageAccess: PermissionCard
     private lateinit var battery: PermissionCard
     private lateinit var notifications: PermissionCard
+    private lateinit var hibernation: PermissionCard
+
+    // The backport's page (Android 11) answers through a result; every page is read again on resume anyway.
+    private val manageHibernation = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { updateCards() }
 
     // Once the system has stopped showing its dialog, a denial answers at once; settings are the only way left.
     private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -68,6 +77,13 @@ class SettingsActivity : AppCompatActivity() {
         }
         notifications.manage.setOnClickListener { Notifications.openSettings(this) }
 
+        hibernation = PermissionCard(
+            findViewById(R.id.ivHibernationCheck), findViewById(R.id.tvHibernationStatus),
+            findViewById(R.id.btnTurnOffHibernation), findViewById(R.id.btnManageHibernation)
+        )
+        hibernation.grant.setOnClickListener { openHibernationPage() }
+        hibernation.manage.setOnClickListener { openHibernationPage() }
+
         findViewById<View>(R.id.btnSettingsDone).setOnClickListener { finish() }
     }
 
@@ -89,6 +105,25 @@ class SettingsActivity : AppCompatActivity() {
             Notifications.canPost(this, Notifications.CHANNEL_SYNC_PROBLEMS),
             getString(R.string.notifications_on), getString(R.string.notifications_off)
         )
+        lifecycleScope.launch {
+            val state = AppHibernation.state(this@SettingsActivity)
+            findViewById<View>(R.id.cardHibernation).visibility = if (state.shown) View.VISIBLE else View.GONE
+            if (state.shown) {
+                hibernation.show(
+                    state == HibernationState.EXEMPT,
+                    getString(R.string.hibernation_exempt), getString(R.string.hibernation_restricted)
+                )
+            }
+        }
+    }
+
+    private fun openHibernationPage() {
+        try {
+            manageHibernation.launch(AppHibernation.manageIntent(this))
+        } catch (_: Exception) {
+            // The feature went away under us (the backport uninstalled): the app's own details page instead.
+            PermissionHelper.openAppDetails(this)
+        }
     }
 
     private class PermissionCard(val check: View, val status: TextView, val grant: View, val manage: View) {

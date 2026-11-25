@@ -41,4 +41,12 @@ object PermissionHelper {
     fun openBatteryOptimizationList(context: Context) {
         context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
     }
+
+    /** The system's "App info" page for this app: where every other per-app setting is reached from. */
+    fun openAppDetails(context: Context) {
+        context.startActivity(appDetailsIntent(context))
+    }
+
+    fun appDetailsIntent(context: Context): Intent =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
 }
