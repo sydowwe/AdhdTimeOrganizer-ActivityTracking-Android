@@ -8,7 +8,7 @@ _Last updated: 2026-11-24._
 
 ## Where things stand
 
-- `main` at **1.7.1 (code 11), tag `v1.7.1`** (`569e4f2`): 1.7.0 plus the review fixes (`145919d`..`4cd1021`).
+- **1.7.1 (code 11), tag `v1.7.1`** (`569e4f2`), now followed by 1.8.0 (below): 1.7.0 plus the review fixes (`145919d`..`4cd1021`).
   Built and tested, **not installed**: no authorized device was connected. To install it, connect the phone and run
   `test-release -NoBump`, with the owner's uncommitted work stashed first. `-NoBump` doesn't check the tree, so
   without the stash it would build their work into a "1.7.1" that `v1.7.1` doesn't contain.
@@ -20,12 +20,11 @@ _Last updated: 2026-11-24._
   card and its comparison screen (`CLAUDE.md` → *Counted vs Android*). **Not seen on a device**, and which Android figure
   is least wrong around midnight wants a look on the phone.
 - 569 tests pass; `lintDebug` exits 0.
-- **Install from the website (prompt 28, decision 28-k), built, never run:** `test-release -Publish` uploads the debug
-  build to the test server, the web app's public `/android` page (frontend `dev`) offers it, and debug builds now run
-  the update check against the test server. **Waiting on the owner:** the upload key (`CLAUDE.md` → *Publishing a test
-  release*, one-time setup), the frontend deployed to the test site, then `test-release -Bump minor -Publish` for 1.8.0
-  with their OK (it is public at once), and installing it on the S23 from `https://test.adhdtimeorganizer.com/android`.
-  Don't bump to 1.8.0 without publishing: `-Publish` refuses `-NoBump`, so that version could no longer be published.
+- **1.8.0 (code 12), tag `v1.8.0`, is published on the test server** (prompt 28, decision 28-k): `test-release -Publish`
+  uploaded it 2026-11-25, SHA-256 `cb120e94…c39711`. It carries prompt 20 and the debug update check. The web app's
+  public `/android` page offers it once the test site's deploy carries it (it didn't yet when checked); the direct
+  download is `https://test.backend.adhdtimeorganizer.com/api/android-release/12/apk`. **Not installed anywhere yet**:
+  the S23 install from the page, and the update notification on a phone, are unverified.
 
 ## Review follow-up ([review-2026-11-10.md](review-2026-11-10.md))
 
