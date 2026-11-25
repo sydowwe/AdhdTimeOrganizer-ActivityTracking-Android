@@ -473,7 +473,9 @@ capture list ("Inbox", made on the first capture). Never lost offline or signed 
   installed home app's sessions (`10a53b3`), instead of a server-side ignore suggestion per launcher. Rows sent
   before that stay on the server.
 - **Backfill on first sign-in.** The first run reads 7 days of the usage log; the OS sometimes keeps more.
-  `queryEvents` from 14 or 30 days back is free to try on first run.
+  `queryEvents` from 14 or 30 days back is free to try on first run. **Measured first (prompt 24 item 5):** the diagnostics
+  say "Usage log reaches back to …" (`UsageLogReach`). Widen `Constants.FIRST_RUN_BACKFILL_MS` only once the Xiaomi's and
+  the S23's figures are in, and to no more than they reach.
 - **The phone's data in the GDPR export (server).** `GET /user/data-export` carries the desktop and web-extension ledgers
   and `TrackerSourceStatus`, but nothing the phone sent: `AndroidSessionData` and `AndroidReportedApp` are listed as known
   gaps in `UserDataExportAndDeletionTests.KnownGaps`, and prompt 14's pickup and loop tables join them (the owner,

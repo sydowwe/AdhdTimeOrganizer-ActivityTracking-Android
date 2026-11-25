@@ -40,6 +40,10 @@ data class DiagFacts(
     val hibernation: HibernationState,
     val oemVendor: OemVendor?,
     val paused: Boolean,
+    /** The usage log's first event (prompt 24 item 5, [UsageLogReach]); `null` without usage access or an empty log. */
+    val usageLogFromMs: Long?,
+    /** How far back the first run reads (`Constants.FIRST_RUN_BACKFILL_MS`), beside it. */
+    val firstRunBackfillMs: Long,
     val outbox: OutboxCounts?,
     val loopsUnsent: Int?,
     val capturesWaiting: Int?,
@@ -81,6 +85,10 @@ object DiagnosticsReport {
                 (f.oemVendor?.let { " · maker ${it.name.lowercase()} (its background setting can't be read)" } ?: "")
         )
         if (f.paused) appendLine("Tracking is paused now")
+        appendLine(
+            "Usage log reaches back to " + (f.usageLogFromMs?.let { "${stamp(it, f.zone)} (${days(f.nowMs - it)} days)" } ?: "? (unreadable)") +
+                " · the first sync reads ${days(f.firstRunBackfillMs)} days"
+        )
         appendLine()
 
         appendLine("Outbox")
@@ -149,6 +157,9 @@ object DiagnosticsReport {
     private fun cursor(ms: Long?, zone: ZoneId) = ms?.let { short(it, zone) } ?: "none"
 
     private fun signed(n: Long) = if (n > 0) "+$n" else "$n"
+
+    /** Whole days, one decimal: "9.6". */
+    private fun days(ms: Long) = String.format(java.util.Locale.ROOT, "%.1f", ms / 86_400_000.0)
 
     /** "2 h 18 m", "7 m", "0 m". */
     fun duration(ms: Long): String {

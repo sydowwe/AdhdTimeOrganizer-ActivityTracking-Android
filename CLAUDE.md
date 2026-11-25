@@ -75,6 +75,7 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `push/PushMessage.kt`, `push/PushRegistrationPolicy.kt` | **Pure.** Push from the server (prompt 22): FCM's data fields → the message (id, kind, words, buttons), its channel by kind (`ServerChannel`), where a tap goes; when to register with the server |
 | `push/PushSetup.kt`, `push/PushRegistrar.kt`, `push/PushMessagingService.kt`, `push/PushNotifier.kt`, `push/PushActionReceiver.kt` | Firebase started by hand from `BuildConfig.FIREBASE_*`; `PUT` / `DELETE tracker/android/push-device` (a network-bound job; unregister on sign-out); FCM's entry point (dropped while signed out); the notification; its buttons → `tracker/android/notifications/{id}/action/{action}` |
 | `diag/DiagRing.kt`, `diag/Decisions.kt`, `diag/DiagnosticsReport.kt` | **Pure.** The decision log (prompt 24): a ring of codes that keeps out anything but a lowercase code, the last 20 sync reports, their line format; the codes every recorder uses; the export's text |
+| `diag/UsageLogReach.kt` | How far back the usage log reaches (prompt 24 item 5): day windows probed oldest first, **pure** `windows` / `oldest` |
 | `diag/DiagLog.kt`, `diag/DiagnosticsReader.kt`, `diag/DiagnosticsActivity.kt` | Where the log and the reports are kept (`diagnostics` prefs); gathering the export's facts; the "Diagnostics" screen and **Copy diagnostics** |
 | `util/InstalledApps.kt` | Labels, icons, launcher entries and the home apps from `PackageManager`, within what `<queries>` makes visible |
 | `util/Tiles.kt` | `openAndCollapse`: what both tiles do with a tap, with API 34's `PendingIntent` branch |
@@ -965,6 +966,9 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   sync's first read of a notification interruption (`interruptions-read`, prompt 15's event 12). A new feature that decides
   something worth checking on a device records it the same way.
 - **The reports** are the `SyncReport` each run writes, the last 20, beside the status screen's one.
+- **"Usage log reaches back to …"** (`UsageLogReach`, item 5): the log's first event, beside the first run's 7 days, to decide
+  whether `FIRST_RUN_BACKFILL_MS` is worth widening. `queryEvents` answers with a whole window, so one-day windows are
+  probed from 60 days ago forwards and the first non-empty one ends it.
 
 ### Privacy and logging
 - No email, name, password or token in logs. The OkHttp logger is `BASIC` in debug and off in release, with

@@ -48,6 +48,8 @@ object DiagnosticsReader {
             hibernation = AppHibernation.state(app),
             oemVendor = OemBackgroundSettings.vendor,
             paused = orNull { Pauses.active(app, nowMs) } != null,
+            usageLogFromMs = orNull { UsageLogReach.read(app, nowMs) },
+            firstRunBackfillMs = Constants.FIRST_RUN_BACKFILL_MS,
             outbox = orNull { outbox.counts() },
             loopsUnsent = orNull { LoopDatabase.get(app).loopDao().unsentCount() },
             capturesWaiting = orNull { CaptureDatabase.get(app).captureDao().count() },
