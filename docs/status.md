@@ -19,7 +19,10 @@ _Last updated: 2026-11-24._
 - **Prompt 20, "Counted vs Android", is built on top of 1.7.1** (unreleased, not installed): the status screen's "Today"
   card and its comparison screen (`CLAUDE.md` → *Counted vs Android*). **Not seen on a device**, and which Android figure
   is least wrong around midnight wants a look on the phone.
-- 569 tests pass; `lintDebug` exits 0.
+- **Prompt 24 is built on top of 1.8.0** (2026-11-25, unreleased, not installed): the Diagnostics screen and its decision log,
+  the hibernation and maker cards in Settings, the sync on leaving the app, "Usage log reaches back to …". On the next install,
+  copy the diagnostics from both phones: the reach-back line decides whether the 7-day first read is widened (decision 24-2).
+- 594 tests pass; `lintDebug` exits 0.
 - **1.8.0 (code 12), tag `v1.8.0`, is published on the test server** (prompt 28, decision 28-k): `test-release -Publish`
   uploaded it 2026-11-25, SHA-256 `cb120e94…c39711`. It carries prompt 20 and the debug update check. The web app's
   public `/android` page offers it once the test site's deploy carries it (it didn't yet when checked); the direct
