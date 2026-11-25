@@ -12,13 +12,15 @@ import androidx.lifecycle.lifecycleScope
 import com.timeorganizer.usagetracker.notify.Notifications
 import com.timeorganizer.usagetracker.util.AppHibernation
 import com.timeorganizer.usagetracker.util.HibernationState
+import com.timeorganizer.usagetracker.util.OemBackgroundSettings
 import com.timeorganizer.usagetracker.util.PermissionHelper
 import kotlinx.coroutines.launch
 import com.timeorganizer.usagetracker.util.applySystemBarInsets
 
 /**
  * The things set once: usage access, the battery-optimization exemption, app hibernation (prompt 24, shown only where
- * Android can pause an unused app) and the notification permission. Opened by the gear on the status screen, and by
+ * Android can pause an unused app), the phone maker's own background limits (prompt 24, on the makers [OemVendor] knows;
+ * no check, since Android can't tell an app whether they are lifted) and the notification permission. Opened by the gear on the status screen, and by
  * itself the first time the status screen opens after install. The status screen shows a red banner while usage access
  * is off and an amber one while any of the others is missing.
  *
@@ -83,6 +85,13 @@ class SettingsActivity : AppCompatActivity() {
         )
         hibernation.grant.setOnClickListener { openHibernationPage() }
         hibernation.manage.setOnClickListener { openHibernationPage() }
+
+        OemBackgroundSettings.vendor?.let { vendor ->
+            findViewById<View>(R.id.cardOemBackground).visibility = View.VISIBLE
+            findViewById<TextView>(R.id.tvOemTitle).setText(OemBackgroundSettings.title(vendor))
+            findViewById<TextView>(R.id.tvOemText).setText(OemBackgroundSettings.text(vendor))
+            findViewById<View>(R.id.btnOpenOemSettings).setOnClickListener { OemBackgroundSettings.open(this, vendor) }
+        }
 
         findViewById<View>(R.id.btnSettingsDone).setOnClickListener { finish() }
     }

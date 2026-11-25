@@ -81,6 +81,7 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `auth/GoogleSignIn.kt` | Credential Manager's "Sign in with Google" → the ID token the server verifies |
 | `SettingsActivity.kt` | The set-once things: usage access, battery-optimization exemption, app hibernation, notification permission — a check and "Manage" (the system page; an app can't revoke these itself) once granted. Opens by itself on first run |
 | `util/HibernationState.kt`, `util/AppHibernation.kt` | **Pure** `HibernationState` (prompt 24): `getUnusedAppRestrictionsStatus` → restricted / exempt / no such feature / unreadable; reading it off the main thread and opening "Pause app activity if unused" |
+| `util/OemBackground.kt`, `util/OemBackgroundSettings.kt` | **Pure** `OemVendor` (prompt 24): `Build.MANUFACTURER` → Xiaomi / Samsung / Huawei / OnePlus / OPPO (and their sub-brands) and each one's known background-limit screens; the settings card's words and opening the first screen that resolves, else App info |
 
 `app/schemas/` holds Room's exported schemas, one folder per database (`outbox.db`, `loops.db` since prompt 12, `capture.db` since 18). Commit
 them with any entity change and write a real migration (its SQL copied from the exported `createSql`, as prompt 14's
@@ -399,7 +400,13 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   `PackageManagerCompat.getUnusedAppRestrictionsStatus` (`HibernationState`) and offers
   `IntentCompat.createManageUnusedAppRestrictionsIntent`; hidden where there is no such feature or the status can't be read.
   A restricted app is a line in the amber banner (the owner, 2026-11-25), so every install sees it once until it's turned
-  off. Once the system stops showing its
+  off.
+- **The phone maker's background killer (prompt 24):** on Xiaomi, Samsung, Huawei, OnePlus and OPPO the settings screen has
+  a card naming the vendor's own setting (Autostart, Never sleeping apps, App launch, auto-launch) and opening it. The
+  screens are private activities that move between ROM versions, so `OemVendor` lists every known one and the first that
+  resolves opens, else App info. Each package is in the manifest's `<queries>` (`OemVendorTest` checks it), or none would
+  resolve. **Android can't tell an app whether autostart is allowed**, so the card has no tick and is not in the banner.
+  **Not seen on a device**: which of the screens exist on the Xiaomi and the S23. Once the system stops showing its
   dialog, the card opens the app's notification settings instead. Every post goes through `Notifications.post`, which checks the
   permission, the app switch and the channel.
 - **"Sync blocked" is one notification, posted once per condition** (`SyncBlockedDecider`): usage access off

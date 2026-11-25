@@ -34,6 +34,19 @@
     <string name="btn_turn_off_hibernation">Turn off pausing</string>
     <string name="setup_banner_hibernation">Android may pause the app if it isn\'t opened for months</string>
 
+    <!-- Phone maker's background limits card (prompt 24): only on these makers; nothing can be checked, so no tick -->
+    <string name="oem_title_xiaomi">Autostart (Xiaomi)</string>
+    <string name="oem_title_samsung">Sleeping apps (Samsung)</string>
+    <string name="oem_title_huawei">App launch (Huawei)</string>
+    <string name="oem_title_oneplus">Auto-launch (OnePlus)</string>
+    <string name="oem_title_oppo">Auto-launch (OPPO)</string>
+    <string name="oem_text_xiaomi">Xiaomi stops apps in the background unless they may autostart, even without battery optimization. Turn on Autostart for this app, and set its Battery saver to \"No restrictions\" in App info.</string>
+    <string name="oem_text_samsung">Samsung puts apps it thinks are unused to sleep, and a sleeping app stops syncing. In Battery → Background usage limits, add this app to \"Never sleeping apps\".</string>
+    <string name="oem_text_huawei">Huawei closes apps in the background. In App launch, turn off \"Manage automatically\" for this app and allow all three options.</string>
+    <string name="oem_text_oneplus">OnePlus may stop apps in the background. Allow auto-launch for this app.</string>
+    <string name="oem_text_oppo">OPPO and realme stop apps in the background. Allow auto-launch for this app.</string>
+    <string name="btn_open_oem_settings">Open the setting</string>
+
     <!-- Notifications card -->
     <string name="notifications_on">Notifications on — you\'ll hear when syncing stops, and about the evening review</string>
     <string name="notifications_off">Notifications off — the app can\'t tell you when syncing stops (signed out, usage access lost, a day without sending) or ask about the evening review</string>
