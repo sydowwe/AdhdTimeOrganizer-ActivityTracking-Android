@@ -13,9 +13,10 @@ import com.timeorganizer.usagetracker.util.Constants
 import kotlinx.coroutines.CancellationException
 
 /**
- * Carries out [UpdatePolicy] after a sync run: at most once a day asks the server for its newest production build, and
- * posts **one** notification per newer version. Release builds only (`BuildConfig.UPDATE_CHECK`): a debug build is
- * debug-signed and talks to the test server, so a production APK could never install over it.
+ * Carries out [UpdatePolicy] after a sync run: at most once a day asks the server this build talks to for its newest
+ * published build, and posts **one** notification per newer version. Both build types check (`BuildConfig.UPDATE_CHECK`),
+ * each on its own server: production serves release builds (decision 21-1), the test server the debug builds
+ * `test-release -Publish` uploads (decision 28-k), so a build is only ever offered one signed with its own key.
  *
  * Never throws and never blocks the sync: a failed call leaves the state as it was, and the next run asks again.
  */

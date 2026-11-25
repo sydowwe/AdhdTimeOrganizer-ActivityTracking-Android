@@ -20,6 +20,12 @@ _Last updated: 2026-11-24._
   card and its comparison screen (`CLAUDE.md` → *Counted vs Android*). **Not seen on a device**, and which Android figure
   is least wrong around midnight wants a look on the phone.
 - 569 tests pass; `lintDebug` exits 0.
+- **Install from the website (prompt 28, decision 28-k), built, never run:** `test-release -Publish` uploads the debug
+  build to the test server, the web app's public `/android` page (frontend `dev`) offers it, and debug builds now run
+  the update check against the test server. **Waiting on the owner:** the upload key (`CLAUDE.md` → *Publishing a test
+  release*, one-time setup), the frontend deployed to the test site, then `test-release -Bump minor -Publish` for 1.8.0
+  with their OK (it is public at once), and installing it on the S23 from `https://test.adhdtimeorganizer.com/android`.
+  Don't bump to 1.8.0 without publishing: `-Publish` refuses `-NoBump`, so that version could no longer be published.
 
 ## Review follow-up ([review-2026-11-10.md](review-2026-11-10.md))
 

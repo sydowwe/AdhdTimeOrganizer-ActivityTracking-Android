@@ -142,6 +142,22 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   or tag (dev iteration — most installs are this); bump when a build is worth naming, e.g. a fix you will verify on
   the phone, or before handing a build to someone. `-Bump minor|major`, `-Version X.Y.Z`, `-NoInstall`, `-SkipTests`
   and `-Serial` are there when needed. It **never uninstalls**; a signature mismatch stops with a message.
+- **Publishing a test release** (decision 28-k): `test-release -Publish` also uploads the debug build to the **test
+  server's** own release routes (the same `POST /api/android-release` production has), after the build and **before**
+  the commit and tag, so a failed upload restores the version file and commits nothing. It refuses `-NoBump`, a dirty
+  tree and a build generated for production, and checks the test server's `latest` is below the new code. The key is
+  the user environment variable **`ANDROID_TEST_RELEASE_UPLOAD_KEY`** (the test server's `ANDROID_RELEASE_UPLOAD_KEY`;
+  its own name so a leaked test key can't publish to production), sent from a temp header file. It prints the APK's
+  SHA-256 and the download page. **A published build is public at once** (the routes are anonymous): publish only
+  with the owner's OK. Nothing goes to GitHub, and no tag is pushed.
+  - **Installing from the phone:** open `https://test.adhdtimeorganizer.com/android` in the phone's browser and tap
+    Download. Android asks once to let that browser (or Files) "Install unknown apps" (Samsung: Settings → Apps →
+    the browser → Install unknown apps; on Xiaomi, accept the same prompt when it appears), and Play Protect may
+    warn about an unknown developer ("Install anyway"). The page shows the SHA-256 to compare. A debug build installs
+    over a debug build from this PC (same debug key); over a release build, or one from another PC, it is refused.
+  - **One-time setup:** generate a long random key on this PC without printing it, store it as the user variable
+    `ANDROID_TEST_RELEASE_UPLOAD_KEY`, and set the same value as `ANDROID_RELEASE_UPLOAD_KEY` in the test server's
+    Easypanel env (redeploy). Until then the test server answers the upload 404.
 - **Tags** are annotated, `v`-prefixed, and local. A tag that was never pushed may be moved (`git tag -f -a`); a
   pushed one never is. Push only when the owner asks, by name (`git push origin vX.Y.Z`, never `--tags`).
   `v1.0` is the first build, `v1.1` the durable-outbox rewrite.
@@ -189,9 +205,12 @@ tasks race to write its new schema file. The file is fine once one of them has; 
     `-NoUpload` releases without it and prints the `curl.exe` line that uploads the copied file later. **One-time setup:**
     generate a long random key, set it as `ANDROID_RELEASE_UPLOAD_KEY` on production (Easypanel) and as a user
     environment variable on this PC. Phones download from `GET /api/android-release/{code}/apk`; nothing is uploaded to
-    GitHub or Play.
-- **The update check** (decision 21-2; `update/`). Release builds only (`BuildConfig.UPDATE_CHECK`; a debug build is
-  debug-signed and talks to the test server, so no production APK installs over it). After a sync, at most once a day
+    GitHub or Play. The web app's public `/android` page shows the newest build of its own server with its download.
+- **The update check** (decisions 21-2, 28-k). Both build types, each against its own server
+  (`BuildConfig.UPDATE_CHECK`): a release build reads production, which serves release builds; a debug build reads the
+  test server, which serves the debug builds `test-release -Publish` uploads, so a build is only offered one signed
+  with its own key. A debug build from another PC (another debug key) would be offered one it can't install over itself;
+  there is only this one. After a sync, at most once a day
   after the server last answered, `UpdateChecker` reads `GET android-release/latest` (anonymous, on `authApiService`). A
   newer versionCode shows a line on the status screen's backend card and posts **one** notification per version on the
   silent "App updates" channel; both open the download in the browser, so the app needs no `REQUEST_INSTALL_PACKAGES`

@@ -14,6 +14,12 @@
 
     -NoBump builds and installs the current version with no commit and no tag (dev iteration).
     It never uninstalls: an uninstall deletes the outbox. A signature mismatch stops with a message.
+
+    -Publish also uploads the build to the test server (decision 28-k-1), between steps 3 and 4: the phone downloads
+    it from the web app's /android page, and every debug build already installed is told by its update check. The
+    key is the user environment variable ANDROID_TEST_RELEASE_UPLOAD_KEY (the test server's ANDROID_RELEASE_UPLOAD_KEY).
+    Only a bumped, clean build is published, so the tag is exactly what phones install. A failed upload restores the
+    version file and commits nothing, as a failed build does; nothing is ever pushed to git.
     The rules are in CLAUDE.md, section "Versioning".
 
 .EXAMPLE
@@ -21,6 +27,7 @@
     ./scripts/test-release.ps1 -Bump minor      # 1.1.1 -> 1.2.0
     ./scripts/test-release.ps1 -Version 2.0.0   # explicit versionName (versionCode is still +1)
     ./scripts/test-release.ps1 -NoBump          # just rebuild and reinstall
+    ./scripts/test-release.ps1 -Bump minor -Publish   # and put it on the test server's download page
 #>
 [CmdletBinding()]
 param(
@@ -31,6 +38,7 @@ param(
     [switch] $NoInstall,
     [switch] $SkipTests,
     [switch] $AllowDirty,
+    [switch] $Publish,
     [string] $Serial,
     [string] $Trailer
 )
@@ -42,11 +50,38 @@ $gradleFile = Join-Path $root 'app\build.gradle.kts'
 $buildConfigFile = Join-Path $root 'app\build\generated\source\buildConfig\debug\com\timeorganizer\usagetracker\BuildConfig.java'
 $apk = Join-Path $root 'app\build\outputs\apk\debug\app-debug.apk'
 $prodRoot = 'https://backend.adhdtimeorganizer.com/'
+$uploadKeyVariable = 'ANDROID_TEST_RELEASE_UPLOAD_KEY'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
 function Fail([string] $message) {
     Write-Host "test-release: $message" -ForegroundColor Red
     exit 1
+}
+
+# curl.exe rather than Invoke-WebRequest, as in prod-release.ps1: a raw binary body and a status code instead of an
+# exception. Returns the status (0 when there was no answer) and the body. The key goes in a header file, never on
+# the command line, where other processes could read it.
+function Invoke-Curl([string[]] $curlArgs, [string] $headerLine) {
+    # curl writes errors to stderr; under Windows PowerShell 5.1 with 'Stop' that would throw mid-run.
+    $ErrorActionPreference = 'Continue'
+    $bodyFile = [System.IO.Path]::GetTempFileName()
+    $headerFile = $null
+    try {
+        $all = @('-sS', '-o', $bodyFile, '-w', '%{http_code}', '--max-time', '300')
+        if ($headerLine) {
+            $headerFile = [System.IO.Path]::GetTempFileName()
+            [System.IO.File]::WriteAllText($headerFile, "$headerLine`n", $utf8)
+            $all += @('-H', "@$headerFile")
+        }
+        $output = @(& curl.exe @all @curlArgs 2>&1 | ForEach-Object { "$_" })
+        $status = 0
+        [void] [int]::TryParse((($output | Select-Object -Last 1) -replace '\D', ''), [ref] $status)
+        $body = if (Test-Path $bodyFile) { [System.IO.File]::ReadAllText($bodyFile) } else { '' }
+        return [pscustomobject] @{ Status = $status; Body = $body; Error = (($output | Select-Object -SkipLast 1) -join "`n") }
+    } finally {
+        Remove-Item $bodyFile -ErrorAction SilentlyContinue
+        if ($headerFile) { Remove-Item $headerFile -ErrorAction SilentlyContinue }
+    }
 }
 
 # Not named Git: command names are case-insensitive, so `& git` inside a function called Git calls itself forever.
@@ -95,6 +130,18 @@ if ($NoBump) {
             'Commit them first, or pass -AllowDirty to tag anyway.')
     }
     if ($dirty) { Write-Host 'test-release: WARNING - the tag will not contain the uncommitted changes above.' -ForegroundColor Yellow }
+}
+
+# ---- -Publish: checked before the build, so a missing key costs nothing ------------------------------------
+$uploadKey = $null
+if ($Publish) {
+    if ($NoBump) { Fail '-Publish needs a bump: a published build is a named version, with its tag. Drop -NoBump.' }
+    if ($dirty) { Fail '-Publish refuses a dirty tree: phones would install what the tag does not contain. Commit first.' }
+    $uploadKey = [Environment]::GetEnvironmentVariable($uploadKeyVariable)
+    if (-not $uploadKey) {
+        Fail ("$uploadKeyVariable is not set: it is the value the test server's ANDROID_RELEASE_UPLOAD_KEY holds, set once " +
+            'as a user environment variable on this PC (CLAUDE.md, Versioning). Or drop -Publish.')
+    }
 }
 
 # ---- the phone --------------------------------------------------------------------------------------------
@@ -179,6 +226,38 @@ if ($aapt) {
     }
 }
 
+# ---- publish: before the commit and tag, so a failed upload leaves nothing to undo -------------------------
+$published = $null
+$hash = $null
+if ($Publish) {
+    function Fail-Publish([string] $message) {
+        [System.IO.File]::WriteAllText($gradleFile, $original, $utf8)
+        Fail "$message`nThe version file is restored and nothing was committed."
+    }
+    # A debug build on production's channel would be offered to release builds, which can never install it.
+    if ($serverRoot -eq $prodRoot) { Fail-Publish 'this debug build talks to production; -Publish only uploads to the test server' }
+    $releaseRoute = "${serverRoot}api/android-release"
+
+    $latest = Invoke-Curl -curlArgs @("$releaseRoute/latest")
+    if ($latest.Status -eq 200) {
+        $publishedCode = [int] ($latest.Body | ConvertFrom-Json).versionCode
+        if ($publishedCode -ge $newCode) { Fail-Publish "$serverRoot already publishes versionCode $publishedCode; this build is $newCode" }
+    } elseif ($latest.Status -ne 204) {
+        Fail-Publish "$releaseRoute/latest answered $($latest.Status): $($latest.Error)$($latest.Body)"
+    }
+
+    $hash = (Get-FileHash $apk -Algorithm SHA256).Hash.ToLowerInvariant()
+    Write-Host "test-release: uploading $newName ($newCode) to $releaseRoute" -ForegroundColor Cyan
+    $upload = Invoke-Curl -curlArgs @('-X', 'POST', '-H', 'Content-Type: application/vnd.android.package-archive',
+        '--data-binary', "@$apk", "${releaseRoute}?versionCode=$newCode&versionName=$newName&sha256=$hash") `
+        -headerLine "X-Release-Upload-Key: $uploadKey"
+    if ($upload.Status -eq 201) { $published = 'published' }
+    elseif ($upload.Status -eq 200) { $published = 'was published already (same file)' }
+    elseif ($upload.Status -eq 401) { Fail-Publish "the test server refused the key (401): $uploadKeyVariable is not its ANDROID_RELEASE_UPLOAD_KEY" }
+    elseif ($upload.Status -eq 404) { Fail-Publish 'the test server answers 404: ANDROID_RELEASE_UPLOAD_KEY is not set in its environment' }
+    else { Fail-Publish "the upload failed (status $($upload.Status)): $($upload.Error)$($upload.Body)" }
+}
+
 # ---- commit and tag ---------------------------------------------------------------------------------------
 $commit = $null
 if (-not $NoBump) {
@@ -210,3 +289,8 @@ Write-Host "test-release: done. $newName (code $newCode)" -ForegroundColor Green
 if ($commit) { Write-Host "  commit   $commit   tag $tag   (nothing pushed)" }
 Write-Host "  server   $serverRoot"
 Write-Host "  phone    $installed"
+if ($published) {
+    $webAppRoot = [regex]::Match([System.IO.File]::ReadAllText($buildConfigFile), 'String WEB_APP_ROOT = "([^"]+)"').Groups[1].Value
+    Write-Host "  publish  $published - download page ${webAppRoot}android"
+    Write-Host "  sha-256  $hash"
+}

@@ -2,7 +2,7 @@ package com.timeorganizer.usagetracker.update
 
 import java.net.URI
 
-/** A production build newer than this one, as the status line and the notification show it. */
+/** A published build newer than this one, as the status line and the notification show it. */
 data class AvailableUpdate(
     val versionCode: Int,
     val versionName: String,
@@ -28,8 +28,8 @@ data class LatestRelease(
 )
 
 /**
- * **Pure.** The phone's update check (android prompt 21): once a day, after a sync, the release build asks its server
- * for the newest production build; a newer one shows as a status-screen line and **one** notification per version, both
+ * **Pure.** The phone's update check (android prompts 21 and 28): once a day, after a sync, the app asks its own server
+ * for the newest build published there (release builds production, debug builds the test server); a newer one shows as a status-screen line and **one** notification per version, both
  * opening the download in the browser — so the app needs no `REQUEST_INSTALL_PACKAGES`, and Android's installer does the
  * signature check.
  */
