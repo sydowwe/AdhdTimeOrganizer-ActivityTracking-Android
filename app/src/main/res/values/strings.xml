@@ -279,6 +279,32 @@
     <string name="notify_ramp_start">Start now</string>
     <string name="notify_ramp_later">In 2 min</string>
     <string name="notify_ramp_not_this_one">Not this one</string>
+    <!-- "Last time: section 3.2 · 1 h 30 min, until 11:30. Start the timer?" (prompt 33): where the user stopped on this activity. -->
+    <string name="notify_ramp_last_time">Last time: %1$s · %2$s</string>
+
+    <!-- Block-end heads-up (prompt 33): notification -->
+    <string name="channel_block_end">Block-end heads-up</string>
+    <string name="channel_block_end_description">A quiet notice a few minutes before a planned block you are in ends, with what comes next</string>
+    <plurals name="notify_block_end_title">
+        <item quantity="one">%1$s ends in %2$d min</item>
+        <item quantity="other">%1$s ends in %2$d min</item>
+    </plurals>
+    <plurals name="notify_block_end_title_unnamed">
+        <item quantity="one">A planned block ends in %1$d min</item>
+        <item quantity="other">A planned block ends in %1$d min</item>
+    </plurals>
+    <string name="notify_block_end_next">Next: %1$s at %2$s.</string>
+    <string name="notify_block_end_next_unnamed">Next: a planned block at %1$s.</string>
+    <string name="notify_block_end_nothing">Nothing planned after.</string>
+    <string name="notify_block_end_ok">OK</string>
+    <string name="notify_block_end_note">Note where I stopped</string>
+    <string name="notify_block_end_note_hint">Where did you stop? One line, for next time</string>
+    <string name="block_end_note_kept">Kept for the next block</string>
+
+    <!-- Block-end heads-up: status card -->
+    <string name="block_end_card_title">Block-end heads-up</string>
+    <string name="block_end_card_switch">Say when a block you are in is about to end</string>
+    <string name="block_end_card_hint">One quiet notification 5 minutes before the end of a planned block you are in: started, or worked on in the last 10 minutes at your desk or in an app mapped to it. It names what comes next, and Note where I stopped keeps one line for the next block of that activity, shown when it starts. Not for blocks under 20 minutes. When the desktop tracker was in use as the warning came due, it says it there instead; while you are at your desk it waits until you leave. Also waits during calls, Do Not Disturb, car mode, quiet hours and a Phone away timer. Needs notifications.</string>
 
     <!-- Start ramp: status card -->
     <string name="ramp_card_title">Start ramp</string>

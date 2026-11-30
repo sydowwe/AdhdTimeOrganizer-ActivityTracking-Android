@@ -22,7 +22,13 @@ _Last updated: 2026-11-24._
 - **Prompt 24 is built on top of 1.8.0** (2026-11-25, unreleased, not installed): the Diagnostics screen and its decision log,
   the hibernation and maker cards in Settings, the sync on leaving the app, "Usage log reaches back to …". On the next install,
   copy the diagnostics from both phones: the reach-back line decides whether the 7-day first read is widened (decision 24-2).
-- 594 tests pass; `lintDebug` exits 0.
+- **Prompt 33 is built on top of that** (2026-11-30, unreleased, not installed): the block-end heads-up (`CLAUDE.md` →
+  *Block-end heads-up*), its inline "Note where I stopped" into the shared `tracker/stop-note`, the ramp's "Last time: …" and
+  its wait after a heads-up named the block. `capture.db` goes to version 2 on the first start. The test server must carry
+  desktop prompt 27's route and its migration (`StopNote` on the planner task), or notes wait (bare 404) and `lastStopNote` is
+  absent. On the device: the alarm at `end − 5`, the inline reply on both phones (MIUI's shade too), the desk hand-off, and the
+  ramp waiting 3 min after a heads-up.
+- 641 tests pass; `lintDebug` exits 0.
 - **1.8.0 (code 12), tag `v1.8.0`, is published on the test server** (prompt 28, decision 28-k): `test-release -Publish`
   uploaded it 2026-11-25, SHA-256 `cb120e94…c39711`. It carries prompt 20 and the debug update check. The web app's
   public `/android` page offers it once the test site's deploy carries it (it didn't yet when checked); the direct

@@ -17,7 +17,9 @@ data class NowBlock(
     /** Its importance is Optional: the start ramp's "All but Optional" leaves it out. */
     val isOptional: Boolean = false,
     /** Critical or ranked above it: all the start ramp's "Critical only" asks about. */
-    val isCritical: Boolean = false
+    val isCritical: Boolean = false,
+    /** Where the user stopped last time on this activity, the server's choice (prompt 33); `null` with none. User-authored. */
+    val lastStopNote: String? = null
 )
 
 /** What the desk was doing in its last minutes: the busiest slice the server could name. */
@@ -97,7 +99,8 @@ data class NowFacts(
                 block.plannerTaskId, block.activityName.orEmpty(), startMs, endMs, block.inProgress,
                 block.activityId.takeIf { it > 0 },
                 isOptional = block.isOptional,
-                isCritical = block.isCritical
+                isCritical = block.isCritical,
+                lastStopNote = block.lastStopNote?.takeIf { it.isNotBlank() }
             )
         }
 

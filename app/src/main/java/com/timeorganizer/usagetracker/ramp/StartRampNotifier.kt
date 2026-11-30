@@ -7,6 +7,7 @@ import android.content.Intent
 import android.text.format.DateFormat
 import androidx.core.app.NotificationCompat
 import com.timeorganizer.usagetracker.R
+import com.timeorganizer.usagetracker.capture.StopNoteRules
 import com.timeorganizer.usagetracker.notify.Notifications
 import java.util.Date
 
@@ -39,12 +40,17 @@ object StartRampNotifier {
             else -> context.resources.getQuantityString(R.plurals.notify_ramp_title_late_unnamed, lateMinutes, lateMinutes)
         }
         val until = DateFormat.getTimeFormat(context).format(Date(block.endMs))
-        val text = context.getString(R.string.notify_ramp_text, length(context, block.endMs - block.startMs), until)
+        val plain = context.getString(R.string.notify_ramp_text, length(context, block.endMs - block.startMs), until)
+        // "Last time: section 3.2" leads the body (prompt 33, as the desktop's ramp): where the user stopped on this activity.
+        val text = StopNoteRules.shorten(block.lastStopNote)
+            ?.let { context.getString(R.string.notify_ramp_last_time, it, plain) }
+            ?: plain
 
         val builder = NotificationCompat.Builder(context, Notifications.CHANNEL_START_RAMP)
             .setSmallIcon(R.drawable.ic_stat_start_ramp)
             .setContentTitle(title)
             .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .addAction(0, context.getString(R.string.notify_ramp_start), startNow(context, block.plannerTaskId))

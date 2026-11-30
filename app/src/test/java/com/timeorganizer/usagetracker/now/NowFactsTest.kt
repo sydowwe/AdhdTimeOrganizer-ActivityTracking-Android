@@ -37,7 +37,7 @@ class NowFactsTest {
         assertEquals(
             listOf(
                 NowBlock(7, "Thesis", ms("2026-10-18T09:00:00Z"), ms("2026-10-18T11:30:00Z"), inProgress = true, activityId = 12,
-                    isCritical = true)
+                    isCritical = true, lastStopNote = "section 3.2")
             ),
             facts.current
         )
@@ -84,6 +84,17 @@ class NowFactsTest {
         assertFalse(block.isOptional)
         assertFalse(block.isCritical)
         assertNull("absent is unknown, never \"no timer\"", facts.timerRunning)
+        assertNull("a server from before the stop notes (2026-11-29) has none", block.lastStopNote)
+    }
+
+    /** Prompt 33: a blank note is no note, so the ramp never leads with "Last time: ". */
+    @Test
+    fun aBlankStopNote_isNone() {
+        val facts = parse(
+            """{"plan":{"current":[{"plannerTaskId":1,"activityId":2,"activityName":"X","startsAt":"2026-10-18T09:00:00Z","endsAt":"2026-10-18T10:00:00Z","inProgress":false,"lastStopNote":"  "}]}}"""
+        )
+
+        assertNull(facts.current.single().lastStopNote)
     }
 
     @Test

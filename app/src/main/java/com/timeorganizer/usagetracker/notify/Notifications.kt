@@ -75,6 +75,12 @@ object Notifications {
      */
     const val CHANNEL_BUDGET = "daily_budget"
 
+    /**
+     * "Thesis ends in 5 min · Next: Email at 11:30." (prompt 33): default importance and **silent** — it sits in the shade and
+     * never peeks over the app in use; ordinary, not a reminder (the desktop's decision). Fixed once created.
+     */
+    const val CHANNEL_BLOCK_END = "block_end"
+
     /** "Tracking paused until 15:00 · Resume" (prompt 17): low importance and silent — a reminder, never an interruption. */
     const val CHANNEL_PAUSE = "pause"
 
@@ -103,6 +109,7 @@ object Notifications {
     /** With `server-…` as the tag: one per notification the server pushed, or per its `tag` (prompt 22). */
     const val ID_SERVER = 12
     const val ID_UPDATE = 13
+    const val ID_BLOCK_END = 14
 
     /** Two short taps. */
     private val CHIME_VIBRATION = longArrayOf(0L, 120L, 100L, 120L)
@@ -172,6 +179,13 @@ object Notifications {
                     .setSound(null, null)
                     .setVibrationEnabled(true)
                     .setVibrationPattern(CHIME_VIBRATION)
+                    .setShowBadge(false)
+                    .build(),
+                NotificationChannelCompat.Builder(CHANNEL_BLOCK_END, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+                    .setName(context.getString(R.string.channel_block_end))
+                    .setDescription(context.getString(R.string.channel_block_end_description))
+                    .setSound(null, null)
+                    .setVibrationEnabled(false)
                     .setShowBadge(false)
                     .build(),
                 NotificationChannelCompat.Builder(CHANNEL_PAUSE, NotificationManagerCompat.IMPORTANCE_LOW)

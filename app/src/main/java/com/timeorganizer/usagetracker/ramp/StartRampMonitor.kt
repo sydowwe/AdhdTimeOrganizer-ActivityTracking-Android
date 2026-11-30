@@ -117,6 +117,27 @@ object StartRampMonitor {
         }
     }
 
+    /**
+     * The block-end heads-up named [blockId] as next (prompt 33): the ramp doesn't ask at its start, waits a few minutes into
+     * it, and asks only if the user hasn't moved on. Another place one nudge writes another's state, as 10-6. The returned
+     * job ends once the state is written.
+     */
+    fun announce(context: Context, blockId: Long, nowMs: Long): Job {
+        val app = context.applicationContext
+        return scope.launch {
+            try {
+                mutex.withLock {
+                    val prefs = StartRampPreferences(app)
+                    prefs.state = StartRampPolicy.announce(prefs.state, blockId, nowMs)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Not saved: the ramp asks at the block's start, as it would without the heads-up.
+            }
+        }
+    }
+
     /** An account switch: the blocks and the answers were the previous person's. */
     suspend fun reset(context: Context) {
         val app = context.applicationContext

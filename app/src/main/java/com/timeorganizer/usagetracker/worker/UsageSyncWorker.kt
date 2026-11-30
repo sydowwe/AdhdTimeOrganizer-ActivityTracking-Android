@@ -3,6 +3,7 @@ package com.timeorganizer.usagetracker.worker
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.timeorganizer.usagetracker.blockend.BlockEndMonitor
 import com.timeorganizer.usagetracker.breaks.BreakMonitor
 import com.timeorganizer.usagetracker.budget.BudgetMonitor
 import com.timeorganizer.usagetracker.capture.CaptureSender
@@ -45,6 +46,9 @@ class UsageSyncWorker(
         ChimeMonitor.afterSync(applicationContext)
         // Closes a loop that is over and re-arms the watcher after a reboot. Never throws.
         LoopMonitor.afterSync(applicationContext)
+        // Plans the wake before the next block's end and warns about one ending; before the ramp, so a block it names is
+        // announced before the ramp looks at it (prompt 33). Never throws.
+        BlockEndMonitor.afterSync(applicationContext)
         // Plans the wake at the next block's start and says a start missed while asleep; before drift (10-8). Never throws.
         StartRampMonitor.afterSync(applicationContext)
         // Arms the watcher through a block (or one starting soon) and withdraws a nudge whose block is over. Never throws.

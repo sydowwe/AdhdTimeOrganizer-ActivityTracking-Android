@@ -60,7 +60,10 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `budget/BudgetTracker.kt` | **Pure.** Daily limits: the server's figures (`BudgetFacts`) + the budgeted apps' sittings from the log → the estimate, the stage due (80 % / the limit), holds, when the next crossing comes, whether to watch; `ClaimOutcome` (a claim's answer → post or stay quiet) |
 | `budget/BudgetMonitor.kt`, `budget/BudgetNotifier.kt`, `budget/BudgetPreferences.kt` | Runs the tracker (a budgeted app to the front, the next crossing, after each sync), claims each stage before posting it, sends claims made offline before the next sync, keeps the watcher on while a limit is unreached; the switch, the figures, the settled stages, the unsent claims |
 | `capture/CaptureRules.kt` | **Pure.** Quick capture: a typed line or a share → the thought (title + link for a browser share, cut to the server's limit); an answer's status → sent / refused / wait / auth |
-| `capture/CaptureStore.kt`, `capture/CaptureSender.kt` | The queue (`capture.db`) and its sender: stored first, sent by a network-bound job and after every sync; a row leaves only when the server has it |
+| `capture/CaptureStore.kt`, `capture/CaptureSender.kt` | The queue (`capture.db`, captures and stop notes) and its sender: stored first, sent by a network-bound job and after every sync; a row leaves only when the server has it |
+| `capture/StopNoteRules.kt` | **Pure.** "Where I stopped" (prompt 33): a typed line → one line of ≤ 200; shown cut at a word to 60; an answer (204 / 400 / 404 `noBlock` / bare 404) → sent / refused for good / wait |
+| `blockend/BlockEndPolicy.kt` | **Pure.** The block-end heads-up (prompt 33): `/now` + the phone's mapped apps + silence → warn 5 min before the end of a block the user is in / hold / leave it to the desk / withdraw; which block the ramp is told about |
+| `blockend/BlockEndMonitor.kt`, `blockend/BlockEndNotifier.kt`, `blockend/BlockEndActionReceiver.kt`, `blockend/BlockEndPreferences.kt` | Runs the policy (its alarm at `end − 5`, a look-again, after each sync, a button), posts the heads-up with OK and the inline "Note where I stopped", announces the next block to the ramp; its switch, block filter and state |
 | `capture/CaptureActivity.kt`, `capture/CaptureTileService.kt` | The one-field dialog (tile, launcher shortcut) and the share target "Save to Inbox"; the "Capture" Quick Settings tile |
 | `pause/PauseClipper.kt`, `pause/PausePolicy.kt` | **Pure.** Pause tracking (prompt 17): what a pause takes out of a read (sessions clipped, the rest dropped, no cursor moved), the daily limits' sittings without it; where each length ends, the morning, when the notification shows, when a paused phone sends an empty sync |
 | `pause/Pauses.kt`, `pause/PauseNotifier.kt`, `pause/PauseActionReceiver.kt`, `pause/PausePreferences.kt` | The pauses in `outbox.db` (start, Resume, the morning from `/now`); "Tracking paused until …" with **Resume**; the kept morning, the notification's state, the last heartbeat |
@@ -389,7 +392,8 @@ tasks race to write its new schema file. The file is fine once one of them has; 
 - **One channel per purpose** (`Notifications.createChannels`, created on every app start): "Sync problems", the
   watcher's silent "Focus watch", the "Evening review" question, the high-importance "Breaks" nudge, the
   high-importance, vibrating, soundless "Time chime", "Loop check", "Drift nudge", "Start ramp" and "Daily limits", "Phone away"
-  (default importance, the default sound), the silent, low "Tracking paused", and the five for what the server pushes
+  (default importance, the default sound), the default-importance, silent "Block-end heads-up", the silent, low "Tracking
+  paused", and the five for what the server pushes
   (*Push from the server*) today. A channel's sound and vibration are fixed once it exists:
   getting them wrong means a new channel id.
   A feature that notifies adds its own channel and its own id, so people can mute nudges without losing the
@@ -463,8 +467,10 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   (`lastActiveAt`), `isIdle` and what its last five minutes resolved to (`recent`, busiest first, each with `onPlan`), the
   distraction packages, and the user's next morning (`nextWakeUpAt`, prompt 17: the planner day's wake-up, else their
   default). Since desktop prompt 10 it also has the break the user started on the desktop (`desktop.plannedBreak`:
-  `startedAt`, `plannedEndAt`, `isOver`; missing on an older server = none, read as `NowFacts.deskBreak`). The phone decides
-  nothing the server decides there: no matcher, no planner, no idle rule.
+  `startedAt`, `plannedEndAt`, `isOver`; missing on an older server = none, read as `NowFacts.deskBreak`). Since desktop prompt
+  27 each block carries `lastStopNote` ("where I stopped" last time on its activity, already chosen by the server; blank or
+  missing = none; read since prompt 33, user-authored, never logged). The phone decides nothing the server decides there: no
+  matcher, no planner, no idle rule.
 - **Read through `NowClient` and `NowFacts`, nowhere else.** One answer is reused for 30 s (the server's `max-age`), then
   asked for again with its `ETag`: an unchanged day is a `304`. In memory only, cleared on an account switch. An unreadable
   field is absent, never guessed (an unparsable block is no plan). Pinned by the `now` entry of the wire sample
@@ -578,8 +584,59 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   look at the same moment (on time for a phone in use when the alarm is late), after each sync (catches a start missed while
   asleep, in the late form), on a pickup while a due ramp is held (the watcher, reason `ramp`, only then), a button, the
   card, and once per process start. Always **before the drift nudge** (`TimeOrganizerApp`, `UsageSyncWorker`).
+- **After a block-end heads-up (prompt 33, the desktop's `Announce`):** a block the heads-up named as next (starting within
+  10 min of the end) isn't asked about at its start. The ramp waits `ANNOUNCED_WAIT_MS` (3 min) into it, then follows its
+  usual rules: settled without a word if the user moved on (started, or the desk on plan in it), else the late form
+  ("started 3 min ago"). The alarm and the in-process look move to the wait's end. `BlockEndMonitor` writes it through
+  `StartRampMonitor.announce`, the second place one nudge writes another's state (after 10-6). Only this phone's heads-up
+  announces: the desk's doesn't reach the phone.
+- **"Last time: …" leads the body** when the block carries a `lastStopNote` (prompt 33, as the desktop's ramp):
+  *"Last time: section 3.2 · 1 h 30 min, until 11:30. Start the timer?"*, the note cut at a word to 60 characters
+  (`StopNoteRules.shorten`), the text in a `BigTextStyle` so it wraps.
 - **State** (`start_ramp` prefs): the settled blocks as `id:end` pairs (forgotten a day after their end), the "In 2 min"
-  block and time, the block on screen — no names. An account switch resets it and cancels the alarm.
+  block and time, the block on screen, the announced blocks as `id:at` pairs — no names. An account switch resets it and
+  cancels the alarm.
+
+### Block-end heads-up (prompt 33, 2026-11-30)
+- **What it is:** the start ramp's mirror image and the desktop's `BlockEndPolicy` for the phone. 5 min before a block the
+  user is in ends, one quiet notification — *"Thesis ends in 5 min"* / *"Next: Email at 11:30."* (or *"Nothing planned
+  after."*; nothing when the next block overlaps this one) — with **OK** and **Note where I stopped**. Its own channel
+  (`block_end`: **default importance and silent**, so it sits in the shade and never peeks over the app; ordinary, not a
+  reminder) and id 14. **On by default**; the status screen's "Block-end heads-up" card has the switch and its own **which
+  blocks** (All but Optional by default), separate from the ramp's. Decisions 33-1 to 33-4 in the server repo.
+- **All of it is `BlockEndPolicy`** (pure, `BlockEndPolicyTest`, the desktop's cases ported). Blocks of **20 min or more**.
+  Said from 5 min before the end; held, with the minutes left said as they are; **let go once under a minute is left**.
+  **Only a block the user is in:** started (`inProgress`: the ramp's Start now or the planner), or the desk's last active minute
+  inside the block within 10 min with `onPlan` true (the only per-block "on plan" `/now` has), or an app whose rule maps it to
+  the block's activity in front on this phone within 10 min (drift's cached rules and `DriftPolicy.sittings`, read only while
+  a warning is due). A block not yet known to be under way is looked at each minute. **Not held by a timer**: the block's own
+  countdown rings only at the end.
+- **Who speaks (decision 33-2, the break's D10-1 rule, tightened):** the desk warns someone at it. **A desk in use when the
+  warning came due** (`lastActiveAt` ≥ end − 5 min) had its turn: the block is settled here for good (`left-to-desk` in the
+  log), so walking away afterwards brings no second warning. A desk in use since, but not then, **holds** the phone until
+  `/now` calls it idle (2–4 min after the user stands up). No desktop tracker = never in use. Accepted: a desk whose own
+  heads-up is off, or filters differently, leaves that block unwarned.
+- **Held, never dropped:** the desk (above), the server's silence, a call, DND, car mode, the "Phone away" timer — each
+  looked at again a minute later, by an in-process delay and an alarm. **Outside the 10-minute gap** (`NudgeGap`): it neither
+  records nor asks, or it would hold the next block's ramp back (the desktop's reason).
+- **Once per block end:** settled by planner task id with the end it was for, so a block extended in the planner is warned
+  about again before its new end. **Withdrawn** at the block's end (and by the notification's own timeout), and earlier when
+  its end moves or it is no longer listed before its end (completed, cancelled, moved).
+- **The next block's ramp:** when `next` starts within 10 min of the end, the heads-up announces it to the ramp
+  (`BlockEndPolicy.handsOverTo` → `StartRampMonitor.announce`; *Start ramp*). Evaluated **before the ramp** everywhere
+  (`TimeOrganizerApp`, `UsageSyncWorker`).
+- **Note where I stopped** (desktop prompt 27's button, decision 33-4): an **inline reply** (`RemoteInput`, a mutable explicit
+  PendingIntent) on the notification — typed in the shade, nothing opens. Offered only for a real planner task. The reply
+  also answers the heads-up, which goes (that stops the reply's spinner), with a "Kept for the next block" toast. The text is
+  `StopNoteRules.prepare`d (one line, single spaces, cut to 200 characters without splitting a surrogate pair; blank keeps
+  nothing) and queued in `capture.db`'s `pending_stop_note` (*Quick capture*), then sent to the shared `POST tracker/stop-note`
+  `{ plannerTaskId, text }`. The next block of that activity carries it back as `lastStopNote` (the ramp's "Last time").
+- **When it runs (`BlockEndMonitor`):** an **alarm at the next `end − 5 min`** (`setAndAllowWhileIdle`, inexact, no
+  permission; re-planned after every evaluation that heard from the server; `BlockEndActionReceiver.ACTION_WAKE`), an in-process
+  look at the same moment, after each sync, a button, the card, once per process start. No watcher.
+- **State** (`block_end` prefs): the settled blocks as `id:end` pairs (forgotten a day after their end), the block on screen and
+  its end — no names. An account switch resets it and cancels the alarm.
+- **Not built:** "10 more minutes" (no tracker route extends a block), and see `docs/ideas.md` #19.
 
 ### Daily limits (prompt 13, 2026-10-28)
 - **What it is:** the daily limits the user set on the web (an activity's or a category's, P3-08), said on the phone while one
@@ -622,10 +679,11 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   the chime, the loop check, the drift nudge, the start ramp and the daily limits records when it posted, and asks before
   posting whether another did within 10 min. **Held means each kind's own rule:** the drift nudge, the start ramp and the
   daily limits wait and are said after; the chime and the loop check **skip**, as they do for a call (a late "15 m" or "6 pick-ups" is wrong by then; the
-  loop is still stored, `SILENCED`). **The break nudge is exempt**: it neither records nor asks.
+  loop is still stored, `SILENCED`). **The break nudge and the block-end heads-up are exempt**: they neither record nor ask
+  (the heads-up would otherwise hold back the next block's ramp, prompt 33).
 - **The start ramp goes first** where several are evaluated together (a block's start doesn't come again, decision 10-8).
-- Apart from that, the "Phone away" timer the drift nudge and the ramp read, and the ramp's **Not this one** quieting the
-  drift nudge for its block, every nudge decides alone.
+- Apart from that, the "Phone away" timer the drift nudge, the ramp and the heads-up read, the ramp's **Not this one**
+  quieting the drift nudge for its block, and the heads-up announcing the next block to the ramp, every nudge decides alone.
 
 ### Time chime (prompt 11, 2026-10-27)
 - **What it is:** while you stay in the chosen apps, a short buzz and a heads-up that clears itself after 6 s — *"15 m on
@@ -726,6 +784,12 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   5xx, 404, 429, 409 `noPriority`) keep it and end the pass. Signed out, nothing is sent; signing in sends it. **An account
   switch drops the queue** (`SyncEngine.onSignedIn`): those thoughts were for the other account's to-dos.
 - **The text is the user's own words**: kept only until the server has it, never logged.
+- **Stop notes share the queue (prompt 33):** the heads-up's "Note where I stopped" goes to `capture.db`'s own
+  `pending_stop_note` table (version 2, `MIGRATION_1_2`) and is sent by the same worker and after-sync pass, after the captures
+  (`CaptureSender.stopNote` / `sendAll`). 204 removes it; **400 / 413 / 422 and a 404 with `{ "reason": "noBlock" }`** (the block
+  is gone or not the user's) mark it refused, and a refused note is **never sent again** (unlike a capture, whose refusal may be
+  passing); a bare 404 (a server from before the route), 409, 5xx and offline wait. An account switch drops them with the
+  captures.
 
 ### Pause tracking (prompt 17, 2026-10-29)
 - **What it is:** "Pause…" on the status screen's first card — **15 minutes**, **1 hour**, **Until morning (07:00)**, **Until I
@@ -958,9 +1022,10 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   space, an `@`, over 64 characters) is stored as `redacted`. **Never pass a name, a package, a label or server text** to
   `DiagLog.record`. The same decision again from the same source adds to its line ("×12 since 14:02"), written at most once a
   minute; a new decision is written at once. Kept across sign-outs and account switches: it is the phone's, not the person's.
-- **Who records what:** the six nudges after each evaluation (off and why, no answer, posted, withdrawn; held with its
-  reasons — exact for the start ramp, read from the inputs for the drift and break nudges; the chime's and loop check's
-  `skipped`; each daily-limit stage's claim answer, `approaching:claimed`), the ramp's wake (`alarm:late-3m`), the watcher
+- **Who records what:** the seven nudges after each evaluation (off and why, no answer, posted, withdrawn; held with its
+  reasons — exact for the start ramp and the block-end heads-up, read from the inputs for the drift and break nudges; the
+  chime's and loop check's `skipped`; each daily-limit stage's claim answer, `approaching:claimed`; the heads-up's
+  `left-to-desk`, `note-queued` / `note-empty`, source `block-end`), the ramp's and the heads-up's wakes (`alarm:late-3m`), the watcher
   (`started:<reason>` / `start-refused:<reason>`, the reasons being the features' constants), push (`received`,
   `dropped:signed-out`, `dropped:unreadable` — never its words or kind), the update check, the widget's draws, pauses, and the
   sync's first read of a notification interruption (`interruptions-read`, prompt 15's event 12). A new feature that decides

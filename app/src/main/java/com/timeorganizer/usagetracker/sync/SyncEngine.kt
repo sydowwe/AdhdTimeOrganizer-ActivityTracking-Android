@@ -2,6 +2,7 @@ package com.timeorganizer.usagetracker.sync
 
 import android.content.Context
 import com.timeorganizer.usagetracker.auth.JwtSubject
+import com.timeorganizer.usagetracker.blockend.BlockEndMonitor
 import com.timeorganizer.usagetracker.breaks.BreakMonitor
 import com.timeorganizer.usagetracker.budget.BudgetMonitor
 import com.timeorganizer.usagetracker.capture.CaptureSender
@@ -410,6 +411,7 @@ class SyncEngine(context: Context) {
                 BreakMonitor.reset(context)
                 ChimeMonitor.reset(context)
                 LoopMonitor.reset(context)
+                BlockEndMonitor.reset(context)
                 StartRampMonitor.reset(context)
                 DriftMonitor.reset(context)
                 BudgetMonitor.reset(context)

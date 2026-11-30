@@ -339,6 +339,77 @@ class StartRampPolicyTest {
         assertEquals(8L, inEmail.state.showingBlockId)
     }
 
+    // ---- after a block-end heads-up (prompt 33) -------------------------------
+
+    /** Thesis's heads-up named Email at 85: the desktop's `Announce`. */
+    private val emailAnnounced = StartRampPolicy.announce(shownForThesis.copy(showingBlockId = null), blockId = 8, nowMs = min(85))
+
+    @Test
+    fun aBlockTheHeadsUpNamed_isNotAskedAboutAtItsStart() {
+        val atStart = decide(emailAnnounced, nowMs = min(90) + 5_000L, facts = facts(current = listOf(email), next = null))
+
+        assertNull(atStart.post)
+        assertEquals("looked at again once the wait is over", min(93), atStart.recheckAtMs)
+        assertEquals("and woken for it", min(93), atStart.wakeAtMs)
+    }
+
+    @Test
+    fun afterTheWait_itAsksInTheLateForm_ifTheUserHasNotMovedOn() {
+        val step = decide(emailAnnounced, nowMs = min(93), facts = facts(current = listOf(email), next = null))
+
+        assertEquals(StartRampNudge(email, lateByMs = 3 * MINUTE_MS, canDefer = true), step.post)
+        assertFalse("settling forgets the announcement", 8L in step.state.announced)
+    }
+
+    @Test
+    fun afterTheWait_itSaysNothing_ifTheUserMovedOn() {
+        val started = decide(emailAnnounced, nowMs = min(93), facts = facts(current = listOf(email.copy(inProgress = true)), next = null))
+        val atTheDesk = decide(
+            emailAnnounced, nowMs = min(93),
+            facts = facts(current = listOf(email), next = null, deskLastActiveMs = min(92), deskWork = DeskWork("Email", onPlan = true))
+        )
+
+        assertNull(started.post)
+        assertNull(atTheDesk.post)
+        assertEquals(min(120), started.state.settled[8])
+        assertEquals(min(120), atTheDesk.state.settled[8])
+    }
+
+    @Test
+    fun startedDuringTheWait_isSettledAtOnce() {
+        val step = decide(emailAnnounced, nowMs = min(91), facts = facts(current = listOf(email.copy(inProgress = true)), next = null))
+
+        assertNull(step.post)
+        assertEquals(min(120), step.state.settled[8])
+    }
+
+    @Test
+    fun theWakeBeforeAnAnnouncedBlock_isTheWaitsEnd_notItsStart() {
+        val step = decide(emailAnnounced, nowMs = min(87), facts = facts(current = listOf(thesis), next = email))
+
+        assertEquals(min(93), step.wakeAtMs)
+    }
+
+    @Test
+    fun announcing_aBlockAlreadySettledOrAnnounced_changesNothing() {
+        assertEquals(shownForThesis, StartRampPolicy.announce(shownForThesis, blockId = 7, nowMs = min(85)))
+        assertEquals(emailAnnounced, StartRampPolicy.announce(emailAnnounced, blockId = 8, nowMs = min(88)))
+    }
+
+    @Test
+    fun withoutAHeadsUp_theNextBlocksRamp_asksAtItsStart() {
+        val step = decide(shownForThesis.copy(showingBlockId = null), nowMs = min(90) + 5_000L, facts = facts(current = listOf(email), next = null))
+
+        assertEquals(email, step.post?.block)
+    }
+
+    @Test
+    fun anAnnouncementWhoseBlockNeverCame_isForgottenAfterADay() {
+        val step = decide(emailAnnounced, nowMs = min(85) + StartRampPolicy.REMEMBER_MS + 1, facts = facts(current = emptyList(), next = null))
+
+        assertTrue(step.state.announced.isEmpty())
+    }
+
     @Test
     fun settledBlocks_areForgottenADayAfterTheirEnd() {
         val old = StartRampState(settled = mapOf(1L to min(-2000), 7L to min(90)))

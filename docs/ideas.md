@@ -457,6 +457,38 @@ capture list ("Inbox", made on the first capture). Never lost offline or signed 
 
 ---
 
+## 19. Block-end heads-up — "Thesis ends in 5 min · Next: Email at 11:30." — built 2026-11-30 (prompt 33), not yet seen on a device
+
+**Why.** The start ramp helps someone start a block; nothing helped them stop. A block ends unnoticed and the next starts late;
+transitions are where ADHD loses the most time. The desktop has had it since 2026-11-23 (desktop prompt 24); the phone is where
+a block spent away from the desk is lived.
+
+**What was built.** The desktop's `BlockEndPolicy` for the phone: 5 min before the end of a block the user is in (started, the
+desk on plan inside it in the last 10 min, or an app mapped to its activity in front on the phone in the last 10 min), one
+silent notification on its own `block_end` channel, with **OK** and **Note where I stopped** (an inline reply into the shared
+`POST tracker/stop-note`, queued in `capture.db`). Blocks of 20 min or more, its own filter (All but Optional). The desk speaks
+when it was in use as the warning came due; the phone otherwise, once the desk is idle. A next block starting within 10 min of
+the end is announced to the phone's ramp, which waits 3 min into it. The ramp leads with "Last time: …". Decisions 33-1 to 33-4
+in the server repo's `review/androidTrackerPrompts/decisions.md`; see `CLAUDE.md` → "Block-end heads-up".
+
+**Not built, still open.**
+- **"10 more minutes".** No tracker route extends a block (the desktop left it out for the same reason). A shared
+  `POST tracker/extend-block` adding to the current end is the follow-up if it's missed.
+- **A cross-device "already warned".** The phone can't tell that the desk spoke; it infers it from the desk being in use when the
+  warning came due. A desk whose own heads-up is off, or filters differently, then says nothing and neither does the phone.
+  A `/now` field for the desk's last heads-up (block id) would make it exact.
+- **The desk's ramp after the phone's heads-up.** Only the phone's ramp is announced; someone who heard it on the phone and then
+  sits down at the desk can still get the desk's ramp at the next block's start.
+- **Blocks lived away from both screens** (paper, a call, an errand) that nobody started: no evidence of being in them, so no
+  warning. Starting the block (the ramp's Start now) is the way in.
+- **An exact wake**, as for the ramp: `setAndAllowWhileIdle` may come a few minutes late in Doze; held past the last minute
+  the warning is let go.
+- **The stop-note request on the wire sample.** `POST tracker/stop-note` is pinned in the desktop's sample (`stopNoteRequest`,
+  `stopNoteRefused`), not in the android one, so a rename would read as a 400 here. Adding it is a server test-resource change.
+- **Seeing the queue.** A note waiting to be sent (offline) shows nowhere; captures have the Quick capture card's count.
+
+---
+
 ## Smaller ideas
 
 - **Diagnostics export — done 2026-11-25 (prompt 24)**, as a screen with a decision log (`CLAUDE.md` → *Diagnostics*).

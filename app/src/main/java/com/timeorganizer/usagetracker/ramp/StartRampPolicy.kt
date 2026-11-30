@@ -35,7 +35,12 @@ data class StartRampState(
     val showingBlockId: Long? = null,
     val showingEndMs: Long = 0L,
     /** The ramp on screen still has its **In 2 min**: false on the repeat. */
-    val showingCanDefer: Boolean = false
+    val showingCanDefer: Boolean = false,
+    /**
+     * Blocks the previous block's heads-up named as next (prompt 33, [StartRampPolicy.announce]), each with when: not asked
+     * about at their start.
+     */
+    val announced: Map<Long, Long> = emptyMap()
 ) {
     companion object {
         val NONE = StartRampState()
@@ -96,6 +101,10 @@ data class StartRampStep(
  * - **Not nagging.** One ramp per block. **In 2 min** asks exactly once more, without that button, so it can't become a
  *   snooze loop; **Start now**, **Not this one** and a swipe settle the block — the block is settled the moment it is
  *   posted, so ignoring it settles it too. Withdrawn when the block is started, ends, or is gone from the plan.
+ * - **After a block-end heads-up** (prompt 33, the desktop's `Announce`). A block the previous block's heads-up already
+ *   named ("Next: Email at 11:30") is not offered at its start: the user was told a few minutes ago. The ramp waits
+ *   [ANNOUNCED_WAIT_MS] into it and then follows its usual rules — settled without a word if the user moved on to it, the
+ *   late form if they haven't.
  */
 object StartRampPolicy {
 
@@ -115,6 +124,17 @@ object StartRampPolicy {
 
     /** A settled block is remembered this long past its end: a block extended later keeps its id. */
     const val REMEMBER_MS = 24 * 60 * MINUTE_MS
+
+    /** How far into a block a heads-up named the ramp waits before asking: as long as "starts now" lasts. */
+    const val ANNOUNCED_WAIT_MS = ON_TIME_MS
+
+    /**
+     * The previous block's heads-up named [blockId] as next (`BlockEndPolicy.handsOverTo`): don't offer it at its start. A
+     * block already settled or announced is left as it is.
+     */
+    fun announce(state: StartRampState, blockId: Long, nowMs: Long): StartRampState =
+        if (blockId in state.settled || blockId in state.announced) state
+        else state.copy(announced = state.announced + (blockId to nowMs))
 
     fun decide(state: StartRampState, input: StartRampInput): StartRampStep {
         val nowMs = input.nowMs
@@ -153,6 +173,8 @@ object StartRampPolicy {
             if (isAgain && againAtMs != null && nowMs < againAtMs) continue
 
             val lateByMs = nowMs - block.startMs
+            // Named by the heads-up a few minutes ago: wait into the block; a start meanwhile settles it below.
+            if (id in current.announced && lateByMs < ANNOUNCED_WAIT_MS && !block.inProgress) continue
             val tooLate = lateByMs > ON_TIME_MS && block.endMs - nowMs < MIN_LEFT_WHEN_LATE_MS
             if (block.inProgress || workedOnAtTheDesk(block, facts) || tooLate) {
                 current = settle(current, block)
@@ -229,32 +251,48 @@ object StartRampPolicy {
         return state.copy(
             settled = state.settled + (block.plannerTaskId to block.endMs),
             againBlockId = if (again) null else state.againBlockId,
-            againAtMs = if (again) null else state.againAtMs
+            againAtMs = if (again) null else state.againAtMs,
+            announced = state.announced - block.plannerTaskId
         )
     }
 
     private fun withdrawn(state: StartRampState): StartRampState =
         state.copy(showingBlockId = null, showingEndMs = 0L, showingCanDefer = false)
 
-    /** Settled blocks a day past their end, and an "In 2 min" whose block never came round again (it ended first). */
+    /**
+     * Settled blocks a day past their end, an "In 2 min" whose block never came round again (it ended first), and an
+     * announcement a day old whose block never came.
+     */
     private fun prune(state: StartRampState, nowMs: Long): StartRampState {
         val staleAgain = state.againAtMs != null && state.againAtMs + REMEMBER_MS < nowMs
         return state.copy(
             settled = state.settled.filterValues { endMs -> endMs + REMEMBER_MS >= nowMs },
             againBlockId = if (staleAgain) null else state.againBlockId,
-            againAtMs = if (staleAgain) null else state.againAtMs
+            againAtMs = if (staleAgain) null else state.againAtMs,
+            announced = state.announced.filterValues { atMs -> atMs + REMEMBER_MS >= nowMs }
         )
     }
 
-    /** The next moment something may come due without a word from anyone: the next start, an "In 2 min". */
+    /**
+     * When the ramp may first speak about [block]: its start, or [ANNOUNCED_WAIT_MS] into it when the heads-up named it.
+     */
+    private fun firstAsk(state: StartRampState, block: NowBlock): Long =
+        if (block.plannerTaskId in state.announced) block.startMs + ANNOUNCED_WAIT_MS else block.startMs
+
+    /** The next moment something may come due without a word from anyone: a block's first ask, an "In 2 min". */
     private fun nextLook(state: StartRampState, facts: NowFacts, nowMs: Long): Long? = listOfNotNull(
-        facts.next?.startMs?.takeIf { it > nowMs },
-        state.againAtMs?.takeIf { it > nowMs }
+        facts.next?.let { firstAsk(state, it) }?.takeIf { it > nowMs },
+        state.againAtMs?.takeIf { it > nowMs },
+        facts.current.filter { it.plannerTaskId in state.announced && it.plannerTaskId !in state.settled }
+            .map { firstAsk(state, it) }.filter { it > nowMs }.minOrNull()
     ).minOrNull()
 
-    /** The alarm: the next block's start when it is one to ask about, or an "In 2 min". */
+    /** The alarm: the next block's first ask when it is one to ask about, an announced block's wait ending, or an "In 2 min". */
     private fun wakeAt(state: StartRampState, facts: NowFacts, blocks: RampBlocks, nowMs: Long): Long? = listOfNotNull(
-        facts.next?.takeIf { it.startMs > nowMs && blocks.admits(it) && it.plannerTaskId !in state.settled }?.startMs,
+        facts.next?.takeIf { blocks.admits(it) && it.plannerTaskId !in state.settled }
+            ?.let { firstAsk(state, it) }?.takeIf { it > nowMs },
+        facts.current.filter { blocks.admits(it) && it.plannerTaskId in state.announced && it.plannerTaskId !in state.settled }
+            .map { firstAsk(state, it) }.filter { it > nowMs }.minOrNull(),
         state.againAtMs?.takeIf { it > nowMs }
     ).minOrNull()
 }

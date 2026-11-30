@@ -14,6 +14,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
+import com.timeorganizer.usagetracker.blockend.BlockEndMonitor
 import com.timeorganizer.usagetracker.breaks.BreakMonitor
 import com.timeorganizer.usagetracker.budget.BudgetMonitor
 import com.timeorganizer.usagetracker.chime.ChimeMonitor
@@ -40,6 +41,8 @@ class TimeOrganizerApp : Application() {
         BreakMonitor.install(this)
         ChimeMonitor.install(this)
         LoopMonitor.install(this)
+        // Before the ramp: a block the heads-up names is announced before the ramp looks at it (prompt 33).
+        BlockEndMonitor.install(this)
         // Before the drift nudge: a block's start doesn't come again (decision 10-8).
         StartRampMonitor.install(this)
         DriftMonitor.install(this)

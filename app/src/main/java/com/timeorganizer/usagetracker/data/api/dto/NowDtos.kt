@@ -36,8 +36,17 @@ data class TrackerNowBlockDto(
     /** The block's importance is Optional. Missing (an older server) reads as `false`: a block of no importance. */
     val isOptional: Boolean = false,
     /** Critical, or a level the user ranked above it. */
-    val isCritical: Boolean = false
+    val isCritical: Boolean = false,
+    /**
+     * "Where I stopped" last time on this activity (desktop prompt 27), already chosen by the server: the newest of the same
+     * activity's blocks in 14 days, the to-do item's first, never the block's own. `null` with none, and from an older server.
+     * User-authored: never log it.
+     */
+    val lastStopNote: String? = null
 )
+
+/** `POST tracker/stop-note` (prompt 33, desktop prompt 27): "where I stopped" on [plannerTaskId], one line. */
+data class StopNoteRequest(val plannerTaskId: Long, val text: String)
 
 /** `POST tracker/android/start-block`: the start ramp's **Start now**. */
 data class StartBlockRequest(val plannerTaskId: Long)

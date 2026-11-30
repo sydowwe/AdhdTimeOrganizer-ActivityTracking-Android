@@ -55,6 +55,8 @@ import com.timeorganizer.usagetracker.pause.PauseTileService
 import com.timeorganizer.usagetracker.pause.Pauses
 import com.timeorganizer.usagetracker.push.PushNotifier
 import com.timeorganizer.usagetracker.push.PushRegistrar
+import com.timeorganizer.usagetracker.blockend.BlockEndMonitor
+import com.timeorganizer.usagetracker.blockend.BlockEndPreferences
 import com.timeorganizer.usagetracker.ramp.RampBlocks
 import com.timeorganizer.usagetracker.ramp.StartRampMonitor
 import com.timeorganizer.usagetracker.ramp.StartRampPreferences
@@ -161,6 +163,7 @@ class MainActivity : AppCompatActivity() {
         setUpCaptureCard()
         setUpBreakCard()
         setUpRampCard()
+        setUpBlockEndCard()
         setUpDriftCard()
         setUpBudgetCard()
         setUpChimeCard()
@@ -313,7 +316,29 @@ class MainActivity : AppCompatActivity() {
             StartRampMonitor.kick(this)
         }
 
-        val chips = findViewById<ChipGroup>(R.id.chipsRampBlocks)
+        setUpBlockChips(findViewById(R.id.chipsRampBlocks), rampPrefs.blocks) { blocks ->
+            rampPrefs.blocks = blocks
+            StartRampMonitor.kick(this)
+        }
+    }
+
+    /** The block-end heads-up's switch and its own block filter (prompt 33); each change is decided on at once. */
+    private fun setUpBlockEndCard() {
+        val blockEndPrefs = BlockEndPreferences(this)
+        val switch = findViewById<MaterialSwitch>(R.id.swBlockEnd)
+        switch.isChecked = blockEndPrefs.enabled
+        switch.setOnCheckedChangeListener { _, checked ->
+            blockEndPrefs.enabled = checked
+            BlockEndMonitor.kick(this)
+        }
+        setUpBlockChips(findViewById(R.id.chipsBlockEndBlocks), blockEndPrefs.blocks) { blocks ->
+            blockEndPrefs.blocks = blocks
+            BlockEndMonitor.kick(this)
+        }
+    }
+
+    /** Every block / All but Optional / Critical only, as chips; [onPick] gets each new choice. */
+    private fun setUpBlockChips(chips: ChipGroup, selected: RampBlocks, onPick: (RampBlocks) -> Unit) {
         val labels = mapOf(
             RampBlocks.ALL to R.string.ramp_card_blocks_all,
             RampBlocks.NOT_OPTIONAL to R.string.ramp_card_blocks_not_optional,
@@ -325,13 +350,12 @@ class MainActivity : AppCompatActivity() {
                 tag = blocks
                 text = getString(labels.getValue(blocks))
                 isCheckable = true
-                isChecked = blocks == rampPrefs.blocks
+                isChecked = blocks == selected
             })
         }
         chips.setOnCheckedStateChangeListener { group, checkedIds ->
             val blocks = checkedIds.firstOrNull()?.let { group.findViewById<Chip>(it).tag as RampBlocks } ?: return@setOnCheckedStateChangeListener
-            rampPrefs.blocks = blocks
-            StartRampMonitor.kick(this)
+            onPick(blocks)
         }
     }
 

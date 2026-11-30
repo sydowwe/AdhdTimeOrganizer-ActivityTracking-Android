@@ -24,6 +24,7 @@ import com.timeorganizer.usagetracker.data.api.dto.RepointTrackerRuleRequest
 import com.timeorganizer.usagetracker.data.api.dto.SetDistractionRequest
 import com.timeorganizer.usagetracker.data.api.dto.SkipBlockRequest
 import com.timeorganizer.usagetracker.data.api.dto.StartBlockRequest
+import com.timeorganizer.usagetracker.data.api.dto.StopNoteRequest
 import com.timeorganizer.usagetracker.data.api.dto.TrackerActivityOptionsResponse
 import com.timeorganizer.usagetracker.data.api.dto.TrackerNowResponse
 import retrofit2.Response
@@ -154,6 +155,16 @@ interface ApiService {
     suspend fun capture(
         @Body request: CaptureRequest
     ): Response<CaptureResponse>
+
+    /**
+     * "Where I stopped" on a planned block (prompt 33; desktop prompt 27), shared by both trackers. 204 when kept (a retry
+     * writes the same text again); 400 for a blank or too long text; 404 `{ "reason": "noBlock" }` when the block is gone or
+     * not the caller's. A bare 404 is a server from before the route (2026-11-29).
+     */
+    @POST("tracker/stop-note")
+    suspend fun stopNote(
+        @Body request: StopNoteRequest
+    ): Response<Unit>
 
     /** The daily limits a phone app counts toward, with today's figures; [deviceId] is the id the phone syncs under. */
     @GET("tracker/android/budgets")
