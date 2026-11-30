@@ -15,6 +15,8 @@ import com.timeorganizer.usagetracker.notify.NudgeGap
 import com.timeorganizer.usagetracker.notify.Notifications
 import com.timeorganizer.usagetracker.notify.PhoneSilence
 import com.timeorganizer.usagetracker.now.NowClient
+import com.timeorganizer.usagetracker.nudge.NudgeKind
+import com.timeorganizer.usagetracker.nudge.NudgeLog
 import com.timeorganizer.usagetracker.pause.PauseClipper
 import com.timeorganizer.usagetracker.pause.Pauses
 import com.timeorganizer.usagetracker.usagestats.UsageStatsCollector
@@ -185,7 +187,10 @@ object BudgetMonitor {
         prefs.state = step.state
 
         var said = false
-        for (due in step.due) said = say(app, prefs, due) || said
+        for (due in step.due) {
+            val budgetPackages = facts?.budgets?.firstOrNull { it.budgetId == due.budgetId }?.packages.orEmpty()
+            said = say(app, prefs, due, budgetPackages, now) || said
+        }
         if (said) {
             NudgeGap.posted(app, NudgeFamily.BUDGET, now)
             // So the server and the web catch up now rather than at the next 15-minute run.
@@ -200,14 +205,18 @@ object BudgetMonitor {
         replaceRecheck(app, step.recheckAtMs)
     }
 
-    /** Claims [due], and posts it unless the server says it was said already. Returns whether it was posted. */
-    private suspend fun say(app: Context, prefs: BudgetPreferences, due: BudgetDue): Boolean {
+    /**
+     * Claims [due], and posts it unless the server says it was said already. Returns whether it was posted. [budgetPackages]
+     * are that budget's apps, which the minutes after it are read over (prompt 29).
+     */
+    private suspend fun say(app: Context, prefs: BudgetPreferences, due: BudgetDue, budgetPackages: Set<String>, now: Long): Boolean {
         val outcome = claim(due.budgetId, due.stage, due.day)
         if (outcome == ClaimOutcome.UNREACHABLE) prefs.pendingClaims = prefs.pendingClaims + pendingKey(due)
         // Prompt 24's decision log: the stage and what the claim answered (posted, said elsewhere, gone, posted offline).
         DiagLog.record(app, DiagSource.BUDGET, "${due.stage.wire}:${outcome.name.lowercase()}")
         if (!outcome.post) return false
         BudgetNotifier.post(app, due)
+        NudgeLog.posted(app, NudgeKind.LIMIT, now, budgetId = due.budgetId, countedPackages = budgetPackages)
         return true
     }
 

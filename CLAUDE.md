@@ -59,6 +59,8 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `loops/LoopMonitor.kt`, `loops/LoopNotifier.kt`, `loops/LoopActionReceiver.kt`, `loops/LoopPreferences.kt`, `loops/LoopStore.kt`, `loops/LoopAppsActivity.kt` | Runs the check (any app to the front, after each sync, a button, the timer's alarm), keeps the watcher on while it is, posts the check-in and "Phone away … is up"; its switch, timer length, apps that don't count and state; the loops kept on the phone (`loops.db`); the "Apps that don't count" screen |
 | `budget/BudgetTracker.kt` | **Pure.** Daily limits: the server's figures (`BudgetFacts`) + the budgeted apps' sittings from the log → the estimate, the stage due (80 % / the limit), holds, when the next crossing comes, whether to watch; `ClaimOutcome` (a claim's answer → post or stay quiet) |
 | `budget/BudgetMonitor.kt`, `budget/BudgetNotifier.kt`, `budget/BudgetPreferences.kt` | Runs the tracker (a budgeted app to the front, the next crossing, after each sync), claims each stage before posting it, sends claims made offline before the next sync, keeps the watcher on while a limit is unreached; the switch, the figures, the settled stages, the unsent claims |
+| `nudge/NudgeOutcome.kt`, `nudge/NudgeRows.kt` | **Pure.** Nudge outcomes (prompt 29): the kinds, answers and results with their wire names; drift / chime "left" over each kind's own gap, a limit's minutes to midnight, a loop's unlocks after, the ramp's started / skipped / neither; when a row is a repeat, ready, or let go |
+| `nudge/NudgeLog.kt`, `nudge/NudgeStore.kt` | Where every nudge records its post, answer and take-down (never throws), and the sync settles what followed before it sends; the rows in `nudges.db` |
 | `capture/CaptureRules.kt` | **Pure.** Quick capture: a typed line or a share → the thought (title + link for a browser share, cut to the server's limit); an answer's status → sent / refused / wait / auth |
 | `capture/CaptureStore.kt`, `capture/CaptureSender.kt` | The queue (`capture.db`, captures and stop notes) and its sender: stored first, sent by a network-bound job and after every sync; a row leaves only when the server has it |
 | `capture/StopNoteRules.kt` | **Pure.** "Where I stopped" (prompt 33): a typed line → one line of ≤ 200; shown cut at a word to 60; an answer (204 / 400 / 404 `noBlock` / bare 404) → sent / refused for good / wait |
@@ -89,7 +91,7 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `util/HibernationState.kt`, `util/AppHibernation.kt` | **Pure** `HibernationState` (prompt 24): `getUnusedAppRestrictionsStatus` → restricted / exempt / no such feature / unreadable; reading it off the main thread and opening "Pause app activity if unused" |
 | `util/OemBackground.kt`, `util/OemBackgroundSettings.kt` | **Pure** `OemVendor` (prompt 24): `Build.MANUFACTURER` → Xiaomi / Samsung / Huawei / OnePlus / OPPO (and their sub-brands) and each one's known background-limit screens; the settings card's words and opening the first screen that resolves, else App info |
 
-`app/schemas/` holds Room's exported schemas, one folder per database (`outbox.db`, `loops.db` since prompt 12, `capture.db` since 18). Commit
+`app/schemas/` holds Room's exported schemas, one folder per database (`outbox.db`, `loops.db` since prompt 12, `capture.db` since 18, `nudges.db` since 29). Commit
 them with any entity change and write a real migration (its SQL copied from the exported `createSql`, as prompt 14's
 `MIGRATION_1_2` in `outbox.db` and `loops.db`, 15's `MIGRATION_2_3` and 17's `MIGRATION_3_4` in `outbox.db` are). No test runs a migration: the JVM tests can't open Room, and there are
 no instrumented tests. **The first build of a new `@Database`** — or of a new schema version — can fail
@@ -288,6 +290,12 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   **Only the package and the instant, never the notification's text, title or channel** (decision 15-5; the log has no
   text, and the channel id is blanked for this app anyway). The server drops an ignored package's rows too and purges them
   on an ignore.
+- **Nudges ride the sync too (prompt 29)**: `nudges: [{kind, postedUtc, repeat, answer, answeredUtc, outcome, outcomeValue,
+  packageName, plannerTaskId, budgetId}]` (`NudgeKind.wire` / `NudgeAnswer.wire` / `NudgeResult.wire`), **in requests of their
+  own after the notifications group** (up to `SyncLimits.MAX_NUDGES_PER_REQUEST`; the server takes 500), acknowledged by
+  `nudgesStored`. A server that didn't acknowledge the notifications isn't sent these. A row goes once, when its answer and
+  outcome are both known (`NudgeRows.ready`); repeats are the server's `(user, source, device, kind, posted)`, skipped and
+  counted as stored. The apps an outcome was read over (`countedPackages`) never leave the phone.
 - **The sync, rules, ignore, mapping, `/now`, capture and budget answers** (`activities`, `activityCreated`, `problem`, `distraction`,
   `appCategoryLink`, `now`, `captured`, `budgets`, `budgetClaimed`), **and the requests the phone writes** (`syncRequest`, `ignoreRequest`,
   `startBlockRequest`, `skipBlockRequest`, `captureRequest`, `budgetClaimRequest`, which `WireSampleTest` must write exactly), **are pinned by `app/src/test/resources/AndroidTrackerWire.samples.json`**, a
@@ -692,6 +700,31 @@ tasks race to write its new schema file. The file is fine once one of them has; 
 - **The start ramp goes first** where several are evaluated together (a block's start doesn't come again, decision 10-8).
 - Apart from that, the "Phone away" timer the drift nudge, the ramp and the heads-up read, the ramp's **Not this one**
   quieting the drift nudge for its block, and the heads-up announcing the next block to the ramp, every nudge decides alone.
+
+### Nudge outcomes (prompt 29, 2026-11-30)
+- **Every nudge writes a row** (`NudgeLog`, `nudges.db`, its own Room database like `loops.db`): `posted` beside each
+  `…Notifier.post`, `answered` in each monitor's button handler, `takenDown` beside each cancel. Best-effort: `NudgeLog` never
+  throws, so a row that couldn't be written is a gap in the numbers, never a failed nudge. Seven kinds: drift, break, the
+  ramp, the chime, a daily limit, the loop check and the block-end heads-up.
+- **The answer** is the first one heard (a swipe after "5 more minutes" changes nothing). The chime has no buttons and
+  clears itself: `Expired` at the post. A limit has no buttons and no delete intent: `None`. A ramp or heads-up taken down at
+  or after its block's end is `Expired`, before it `Withdrawn`. The loop check's answer is recorded **before** its step clears
+  the check-in, or the button would read as withdrawn; its away timer's end is no answer.
+- **What followed** (decision 29-1), settled by the sync before it sends (`NudgeLog.settle`) from the usage log:
+  - drift: left its counted apps (the distraction packages at the post) within 2 min, "left" = out longer than drift's 1-min gap;
+  - the chime: the stretch broke within 2 min (a gap longer than the chime's 3), over its chosen apps;
+  - a limit: the minutes in that budget's apps from the nudge to local midnight;
+  - the loop check: the unlocks in the 30 min after;
+  - the ramp: started (Start now, or the block `inProgress` in `/now` during a sync before its end), skipped (Not this one),
+    or neither by the block's end;
+  - **the break: nothing on the phone.** `/now` gives only the desk's last active minute, so the server reads "desk used again
+    within 10 min" from `DesktopActivityEntry` at query time. The heads-up has only its answer.
+- **Repeats are rows of their own** (`repeat = true`): a post within 60 min of a `FiveMore` / `InTwoMin` of the same kind
+  (and block). A row nothing was heard about for **36 h** is let go: answer `None` if none came, no outcome. Sent rows are
+  kept 7 days, all rows 30. Usage access off leaves drift, chime, limit and loop rows waiting until they lapse.
+- **Names on a row** (decision 29-2): the package in front at the post for drift and the chime, the planner task for the
+  ramp, the heads-up and drift, the budget id for a limit. The web's "Nudges" card shows plain counts, never a rate (29-5).
+- An account switch clears the rows (`NudgeLog.reset`, in `SyncEngine`'s reset list).
 
 ### Time chime (prompt 11, 2026-10-27)
 - **What it is:** while you stay in the chosen apps, a short buzz and a heads-up that clears itself after 6 s — *"15 m on

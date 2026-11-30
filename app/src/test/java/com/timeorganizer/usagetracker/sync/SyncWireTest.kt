@@ -7,6 +7,10 @@ import com.timeorganizer.usagetracker.data.local.outbox.PendingPickupEntity
 import com.timeorganizer.usagetracker.loops.LoopAnswer
 import com.timeorganizer.usagetracker.loops.LoopRule
 import com.timeorganizer.usagetracker.loops.PickupLoopEntity
+import com.timeorganizer.usagetracker.nudge.NudgeAnswer
+import com.timeorganizer.usagetracker.nudge.NudgeEntity
+import com.timeorganizer.usagetracker.nudge.NudgeKind
+import com.timeorganizer.usagetracker.nudge.NudgeResult
 import com.timeorganizer.usagetracker.usagestats.DerailmentEnd
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -93,6 +97,86 @@ class SyncWireTest {
         assertEquals("ScreenOff", sent.endedBy)
         assertEquals("1970-01-01T00:00:20.000Z", sent.startUtc)
         assertEquals("1970-01-01T00:10:00.000Z", sent.endUtc)
+    }
+
+    private val nudge = SyncExtra.Nudge(
+        NudgeEntity(
+            id = 5, kind = NudgeKind.DRIFT.name, postedMs = 60_000, answer = NudgeAnswer.BACK_TO_IT.name, answeredMs = 70_000,
+            untilMs = 240_000, settled = true, outcome = NudgeResult.LEFT.name, outcomeValue = 3,
+            packageName = "com.reddit.frontpage", plannerTaskId = 7, countedPackages = "com.reddit.frontpage,com.instagram.android"
+        )
+    )
+
+    @Test
+    fun aServerBefore29_doesNotAcknowledgeNudges() {
+        val from15 = answer(1, 1).copy(interruptionsStored = 0, derailmentsStored = 0)
+        assertFalse(SyncWire.acknowledged(from15, listOf(nudge)))
+        assertTrue(SyncWire.acknowledged(from15.copy(nudgesStored = 0), listOf(nudge)))
+    }
+
+    @Test
+    fun everyNudgeName_isTheServersMemberName() {
+        assertEquals(
+            listOf("Drift", "Break", "StartRamp", "Chime", "DailyLimit", "LoopCheck", "BlockEnd"),
+            NudgeKind.entries.map { it.wire }
+        )
+        assertEquals(
+            listOf(
+                "BackToIt", "SwitchPlan", "FiveMore", "DoneForNow", "StartNow", "InTwoMin", "NotThisOne", "PutAway", "Fine",
+                "NotToday", "Ok", "Note", "Swiped", "Expired", "Withdrawn", "None"
+            ),
+            NudgeAnswer.entries.map { it.wire }
+        )
+        assertEquals(
+            listOf("Left", "Stayed", "Started", "Skipped", "Neither", "Minutes", "Unlocks"),
+            NudgeResult.entries.map { it.wire }
+        )
+    }
+
+    @Test
+    fun aNudge_goesOnTheWireWithItsNames_butNotTheCountedApps() {
+        val sent = SyncWire.extrasRequest(listOf(nudge), "pixel-8", 0).nudges.single()
+
+        assertEquals("Drift", sent.kind)
+        assertEquals("1970-01-01T00:01:00.000Z", sent.postedUtc)
+        assertEquals("BackToIt", sent.answer)
+        assertEquals("1970-01-01T00:01:10.000Z", sent.answeredUtc)
+        assertEquals("Left", sent.outcome)
+        assertNull("a value only for minutes and unlocks", sent.outcomeValue)
+        assertEquals("com.reddit.frontpage", sent.packageName)
+        assertEquals(7L, sent.plannerTaskId)
+        assertFalse(sent.repeat)
+    }
+
+    @Test
+    fun aLimitsMinutes_carryTheirValue() {
+        val limit = nudge.row.copy(
+            kind = NudgeKind.LIMIT.name, answer = NudgeAnswer.NONE.name, answeredMs = null, outcome = NudgeResult.MINUTES.name,
+            outcomeValue = 25, packageName = null, plannerTaskId = null, budgetId = 5
+        )
+        val sent = SyncWire.nudge(limit)!!
+
+        assertEquals("DailyLimit", sent.kind)
+        assertEquals("Minutes", sent.outcome)
+        assertEquals(25, sent.outcomeValue)
+        assertEquals(5L, sent.budgetId)
+    }
+
+    @Test
+    fun aNudgeNotReady_orUnderANameThisBuildDoesntKnow_isNotWritten() {
+        assertNull(SyncWire.nudge(nudge.row.copy(settled = false)))
+        assertNull(SyncWire.nudge(nudge.row.copy(answer = null)))
+        assertNull(SyncWire.nudge(nudge.row.copy(sentAtMs = 1L)))
+        assertNull(SyncWire.nudge(nudge.row.copy(kind = "NAG")))
+        assertNull(SyncWire.nudge(nudge.row.copy(answer = "SHRUG")))
+        assertNull(SyncWire.nudge(nudge.row.copy(outcome = "WANDERED")))
+    }
+
+    @Test
+    fun aNudgeSettledWithoutOutcome_goesWithNone() {
+        // The heads-up and the break settle nothing on the phone; a lapsed row has no outcome either.
+        val headsUp = nudge.row.copy(kind = NudgeKind.BLOCK_END.name, answer = NudgeAnswer.OK.name, outcome = null, outcomeValue = null)
+        assertNull(SyncWire.nudge(headsUp)!!.outcome)
     }
 
     @Test

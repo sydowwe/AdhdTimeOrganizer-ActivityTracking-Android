@@ -32,6 +32,8 @@ import com.timeorganizer.usagetracker.loops.LoopMonitor
 import com.timeorganizer.usagetracker.loops.LoopPreferences
 import com.timeorganizer.usagetracker.loops.PickupLoopDao
 import com.timeorganizer.usagetracker.notify.SyncBlockedNotifier
+import com.timeorganizer.usagetracker.nudge.NudgeDatabase
+import com.timeorganizer.usagetracker.nudge.NudgeLog
 import com.timeorganizer.usagetracker.now.KeptDistractions
 import com.timeorganizer.usagetracker.pause.PausePolicy
 import com.timeorganizer.usagetracker.pause.PausePreferences
@@ -79,6 +81,8 @@ class SyncEngine(context: Context) {
         if (hasUsageAccess) record(nowMs)
         prune(nowMs)
         dropIgnoredFromOutbox(nowMs)
+        // Prompt 29: what followed each nudge, settled before the send so a row finished now goes in this run.
+        NudgeLog.settle(appContext, nowMs)
 
         rememberAccount()
         var sent = SyncCounts()
@@ -224,7 +228,7 @@ class SyncEngine(context: Context) {
     /**
      * Prompt 14: the pickups and the loop check's loops, once every session is sent, in requests of their own; then (prompt
      * 15) the interruptions and derailments, in requests of their own again, so a server from 14 — which acknowledges the
-     * first group and not the second — keeps taking pickups. A row leaves the "unsent" queue only when the answer
+     * first group and not the second — keeps taking pickups; then (prompt 29) the nudges, the same way. A row leaves the "unsent" queue only when the answer
      * acknowledges it (`SyncWire.acknowledged`); a server that answers 200 without isn't sent the rest of that group, and
      * the rows wait for an updated server (30 days at most, like the outbox). A batch refused down to one row drops that row,
      * as for sessions.
@@ -247,6 +251,15 @@ class SyncEngine(context: Context) {
                 dao.unsentDerailments(PAGE_SIZE).map { SyncExtra.Derailment(it) }
         }
         if (notifications.stoppedBy != null) return SendOutcome(counts, rejected, notifications.stoppedBy, true)
+        // A server that ignored the notifications knows nothing of nudges either.
+        if (notifications.unacknowledged) return SendOutcome(counts, rejected, null, answered)
+
+        // Prompt 29: the nudges, in requests of their own again, so a server from 15 keeps taking the notifications.
+        val nudgeDao = NudgeDatabase.get(appContext).nudgeDao()
+        val nudges = sendExtraGroup(nowMs, deviceId, loopDao, SyncLimits.MAX_NUDGES_PER_REQUEST) {
+            nudgeDao.ready(PAGE_SIZE).map { SyncExtra.Nudge(it) }
+        }
+        if (nudges.stoppedBy != null) return SendOutcome(counts, rejected, nudges.stoppedBy, true)
         return SendOutcome(counts, rejected, null, answered)
     }
 
@@ -294,6 +307,8 @@ class SyncEngine(context: Context) {
             .forEach { dao.markInterruptionsSent(it, nowMs) }
         batch.filterIsInstance<SyncExtra.Derailment>().map { it.row.id }.chunked(SQL_VARIABLES_PER_QUERY)
             .forEach { dao.markDerailmentsSent(it, nowMs) }
+        batch.filterIsInstance<SyncExtra.Nudge>().map { it.row.id }.chunked(SQL_VARIABLES_PER_QUERY)
+            .forEach { NudgeDatabase.get(appContext).nudgeDao().markSent(it, nowMs) }
     }
 
     /** The answer, and whether it acknowledged the batch. Nothing known (offline, unreadable) is a wait, as for sessions. */
@@ -415,6 +430,7 @@ class SyncEngine(context: Context) {
                 StartRampMonitor.reset(context)
                 DriftMonitor.reset(context)
                 BudgetMonitor.reset(context)
+                NudgeLog.reset(context)
                 TodayWidget.reset(context)
                 CaptureSender.reset(context)
                 PushNotifier.cancelAll(context)

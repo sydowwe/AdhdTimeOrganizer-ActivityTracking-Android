@@ -9,6 +9,9 @@ import com.timeorganizer.usagetracker.notify.NudgeFamily
 import com.timeorganizer.usagetracker.notify.NudgeGap
 import com.timeorganizer.usagetracker.notify.Notifications
 import com.timeorganizer.usagetracker.notify.PhoneSilence
+import com.timeorganizer.usagetracker.nudge.NudgeAnswer
+import com.timeorganizer.usagetracker.nudge.NudgeKind
+import com.timeorganizer.usagetracker.nudge.NudgeLog
 import com.timeorganizer.usagetracker.pause.PauseClipper
 import com.timeorganizer.usagetracker.pause.Pauses
 import com.timeorganizer.usagetracker.usagestats.Pickups
@@ -129,6 +132,14 @@ object LoopMonitor {
             LoopActionReceiver.ACTION_AWAY_DONE -> LoopPolicy.awayDone(previous, now)
             else -> LoopPolicy.fine(previous) // "I'm fine" and the swipe
         }
+        // Prompt 29, before the step clears the check-in (which would read as withdrawn). The away timer's end is no answer.
+        when (action) {
+            LoopActionReceiver.ACTION_AWAY -> NudgeAnswer.PUT_AWAY
+            LoopActionReceiver.ACTION_FINE -> NudgeAnswer.FINE
+            LoopActionReceiver.ACTION_NOT_TODAY -> NudgeAnswer.NOT_TODAY
+            LoopActionReceiver.ACTION_DISMISSED -> NudgeAnswer.SWIPED
+            else -> null
+        }?.let { NudgeLog.answered(app, NudgeKind.LOOP, it, now) }
         apply(app, step, now)
         if (action == LoopActionReceiver.ACTION_AWAY) step.state.awayUntilMs?.let { LoopNotifier.scheduleAwayAlarm(app, it) }
         if (step.awayDone) LoopNotifier.postAwayDone(app, previous.awayMinutes.takeIf { it > 0 } ?: prefs.awayMinutes)
@@ -192,10 +203,15 @@ object LoopMonitor {
         step.ended
             ?.takeUnless { PauseClipper.touches(it.startMs, it.lastHeldMs, Pauses.over(app, it.startMs, it.lastHeldMs + 1)) }
             ?.let { LoopDatabase.save(app, it, now) }
-        if (step.cancelCheckIn) LoopNotifier.cancelCheckIn(app)
+        if (step.cancelCheckIn) {
+            LoopNotifier.cancelCheckIn(app)
+            NudgeLog.takenDown(app, NudgeKind.LOOP, now)
+        }
         step.checkIn?.let {
             LoopNotifier.postCheckIn(app, it, prefs.awayMinutes)
             NudgeGap.posted(app, NudgeFamily.LOOP, now)
+            // Prompt 29: the unlocks in the 30 min after are read from the usage log.
+            NudgeLog.posted(app, NudgeKind.LOOP, now)
         }
     }
 

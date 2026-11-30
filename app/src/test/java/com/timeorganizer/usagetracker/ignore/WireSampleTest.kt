@@ -42,6 +42,10 @@ import com.timeorganizer.usagetracker.loops.LoopAnswer
 import com.timeorganizer.usagetracker.loops.LoopRule
 import com.timeorganizer.usagetracker.loops.PickupLoopEntity
 import com.timeorganizer.usagetracker.mapping.AppCategory
+import com.timeorganizer.usagetracker.nudge.NudgeAnswer
+import com.timeorganizer.usagetracker.nudge.NudgeEntity
+import com.timeorganizer.usagetracker.nudge.NudgeKind
+import com.timeorganizer.usagetracker.nudge.NudgeResult
 import com.timeorganizer.usagetracker.sync.SyncWire
 import com.timeorganizer.usagetracker.usagestats.DerailmentEnd
 import org.junit.Assert.assertEquals
@@ -87,6 +91,9 @@ class WireSampleTest {
         assertEquals(0, sync.interruptionsDropped)
         assertEquals(1, sync.derailmentsStored)
         assertEquals(0, sync.derailmentsDropped)
+        // Prompt 29's: a renamed counter reads as null, and every nudge would be sent again forever.
+        assertEquals(2, sync.nudgesStored)
+        assertEquals(0, sync.nudgesDropped)
     }
 
     @Test
@@ -221,6 +228,24 @@ class WireSampleTest {
                     PendingDerailmentEntity(
                         packageName = "com.whatsapp", notifiedMs = at("2026-10-23T07:02:00Z"), startMs = at("2026-10-23T07:02:30Z"),
                         endMs = at("2026-10-23T07:36:30Z"), endedBy = DerailmentEnd.RETURNED.name
+                    )
+                )
+            ),
+            // Prompt 29: the rows as `nudges.db` holds them once settled; the counted apps never leave the phone.
+            nudges = listOfNotNull(
+                SyncWire.nudge(
+                    NudgeEntity(
+                        kind = NudgeKind.DRIFT.name, postedMs = at("2026-10-23T07:45:00Z"), repeat = false,
+                        answer = NudgeAnswer.BACK_TO_IT.name, answeredMs = at("2026-10-23T07:45:40Z"),
+                        untilMs = at("2026-10-23T07:48:00Z"), settled = true, outcome = NudgeResult.LEFT.name,
+                        packageName = "com.reddit.frontpage", plannerTaskId = 7, countedPackages = "com.reddit.frontpage"
+                    )
+                ),
+                SyncWire.nudge(
+                    NudgeEntity(
+                        kind = NudgeKind.LIMIT.name, postedMs = at("2026-10-22T19:10:00Z"), repeat = false,
+                        answer = NudgeAnswer.NONE.name, untilMs = at("2026-10-22T22:00:00Z"), settled = true,
+                        outcome = NudgeResult.MINUTES.name, outcomeValue = 25, budgetId = 5, countedPackages = "com.reddit.frontpage"
                     )
                 )
             )

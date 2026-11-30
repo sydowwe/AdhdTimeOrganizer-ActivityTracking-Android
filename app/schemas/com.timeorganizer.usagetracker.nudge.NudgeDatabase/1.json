@@ -1,0 +1,123 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "429388ec3e879d6adc06c4f58625080e",
+    "entities": [
+      {
+        "tableName": "nudge",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, `postedMs` INTEGER NOT NULL, `repeat` INTEGER NOT NULL, `answer` TEXT, `answeredMs` INTEGER, `untilMs` INTEGER NOT NULL, `settled` INTEGER NOT NULL, `outcome` TEXT, `outcomeValue` INTEGER, `packageName` TEXT, `plannerTaskId` INTEGER, `budgetId` INTEGER, `countedPackages` TEXT, `startedSeen` INTEGER NOT NULL, `sentAtMs` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "postedMs",
+            "columnName": "postedMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "repeat",
+            "columnName": "repeat",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "answer",
+            "columnName": "answer",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "answeredMs",
+            "columnName": "answeredMs",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "untilMs",
+            "columnName": "untilMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "settled",
+            "columnName": "settled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "outcome",
+            "columnName": "outcome",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "outcomeValue",
+            "columnName": "outcomeValue",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "packageName",
+            "columnName": "packageName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "plannerTaskId",
+            "columnName": "plannerTaskId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "budgetId",
+            "columnName": "budgetId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "countedPackages",
+            "columnName": "countedPackages",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "startedSeen",
+            "columnName": "startedSeen",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sentAtMs",
+            "columnName": "sentAtMs",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_nudge_postedMs",
+            "unique": false,
+            "columnNames": [
+              "postedMs"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_nudge_postedMs` ON `${TABLE_NAME}` (`postedMs`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '429388ec3e879d6adc06c4f58625080e')"
+    ]
+  }
+}

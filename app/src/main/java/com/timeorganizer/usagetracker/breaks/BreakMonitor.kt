@@ -9,6 +9,9 @@ import com.timeorganizer.usagetracker.notify.Notifications
 import com.timeorganizer.usagetracker.notify.PhoneSilence
 import com.timeorganizer.usagetracker.now.NowClient
 import com.timeorganizer.usagetracker.now.NowFacts
+import com.timeorganizer.usagetracker.nudge.NudgeAnswer
+import com.timeorganizer.usagetracker.nudge.NudgeKind
+import com.timeorganizer.usagetracker.nudge.NudgeLog
 import com.timeorganizer.usagetracker.usagestats.UsageStatsCollector
 import com.timeorganizer.usagetracker.watch.ForegroundChange
 import com.timeorganizer.usagetracker.watch.ForegroundWatcher
@@ -95,6 +98,15 @@ object BreakMonitor {
                 }
                 if (action != BreakActionReceiver.ACTION_DISMISSED) BreakNotifier.cancel(app)
             }
+            NudgeLog.answered(
+                app, NudgeKind.BREAK,
+                when (action) {
+                    BreakActionReceiver.ACTION_BACK -> NudgeAnswer.BACK_TO_IT
+                    BreakActionReceiver.ACTION_MORE -> NudgeAnswer.FIVE_MORE
+                    BreakActionReceiver.ACTION_DONE -> NudgeAnswer.DONE_FOR_NOW
+                    else -> NudgeAnswer.SWIPED
+                }
+            )
             evaluateSafely(app)
         }
     }
@@ -135,8 +147,15 @@ object BreakMonitor {
         val step = BreakPolicy.decide(prefs.state, BreakInput(now, facts, phone, callOrDnd, enabled, prefs.breakMinutes))
         prefs.state = step.state
         when (val action = step.action) {
-            is BreakAction.Post -> BreakNotifier.post(app, action.subject, action.breakMs)
-            BreakAction.Cancel -> BreakNotifier.cancel(app)
+            is BreakAction.Post -> {
+                BreakNotifier.post(app, action.subject, action.breakMs)
+                // Prompt 29: whether the desk came back is read on the server, from the desk's own minutes.
+                NudgeLog.posted(app, NudgeKind.BREAK, now)
+            }
+            BreakAction.Cancel -> {
+                BreakNotifier.cancel(app)
+                NudgeLog.takenDown(app, NudgeKind.BREAK, now)
+            }
             BreakAction.None -> Unit
         }
         // Prompt 24's decision log. Held: an open break's nudge is due, the phone is in use, and the server or the phone is quiet.

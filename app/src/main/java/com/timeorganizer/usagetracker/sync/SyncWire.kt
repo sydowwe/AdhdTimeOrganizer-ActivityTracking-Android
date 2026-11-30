@@ -2,6 +2,7 @@ package com.timeorganizer.usagetracker.sync
 
 import com.timeorganizer.usagetracker.data.api.dto.AndroidDerailmentDto
 import com.timeorganizer.usagetracker.data.api.dto.AndroidInterruptionDto
+import com.timeorganizer.usagetracker.data.api.dto.AndroidNudgeDto
 import com.timeorganizer.usagetracker.data.api.dto.AndroidPickupDto
 import com.timeorganizer.usagetracker.data.api.dto.AndroidPickupLoopDto
 import com.timeorganizer.usagetracker.data.api.dto.AndroidSyncRequest
@@ -12,6 +13,9 @@ import com.timeorganizer.usagetracker.data.local.outbox.PendingPickupEntity
 import com.timeorganizer.usagetracker.loops.LoopAnswer
 import com.timeorganizer.usagetracker.loops.LoopRule
 import com.timeorganizer.usagetracker.loops.PickupLoopEntity
+import com.timeorganizer.usagetracker.nudge.NudgeEntity
+import com.timeorganizer.usagetracker.nudge.NudgeResult
+import com.timeorganizer.usagetracker.nudge.NudgeRows
 import com.timeorganizer.usagetracker.usagestats.DerailmentEnd
 import java.time.Instant
 import java.time.ZoneOffset
@@ -19,13 +23,14 @@ import java.time.format.DateTimeFormatter
 
 /**
  * One thing the sync sends after the sessions: a pickup from the outbox or a loop from `loops.db` (prompt 14), an
- * interruption or a derailment from the outbox (prompt 15).
+ * interruption or a derailment from the outbox (prompt 15), a nudge from `nudges.db` (prompt 29).
  */
 sealed interface SyncExtra {
     data class Pickup(val row: PendingPickupEntity) : SyncExtra
     data class Loop(val row: PickupLoopEntity) : SyncExtra
     data class Interruption(val row: PendingInterruptionEntity) : SyncExtra
     data class Derailment(val row: PendingDerailmentEntity) : SyncExtra
+    data class Nudge(val row: NudgeEntity) : SyncExtra
 }
 
 /**
@@ -56,6 +61,29 @@ object SyncWire {
         return AndroidDerailmentDto(row.packageName, instant(row.notifiedMs), instant(row.startMs), instant(row.endMs), end.wire)
     }
 
+    /**
+     * Prompt 29. `null` for a row that isn't ready ([NudgeRows.ready]) or holds a name this build doesn't know (written by a
+     * newer one), as [loop].
+     */
+    fun nudge(row: NudgeEntity): AndroidNudgeDto? {
+        if (!NudgeRows.ready(row)) return null
+        val kind = NudgeRows.kindOf(row) ?: return null
+        val answer = NudgeRows.answerOf(row) ?: return null
+        val result = if (row.outcome == null) null else NudgeRows.resultOf(row) ?: return null
+        return AndroidNudgeDto(
+            kind = kind.wire,
+            postedUtc = instant(row.postedMs),
+            repeat = row.repeat,
+            answer = answer.wire,
+            answeredUtc = row.answeredMs?.let(::instant),
+            outcome = result?.wire,
+            outcomeValue = row.outcomeValue.takeIf { result == NudgeResult.MINUTES || result == NudgeResult.UNLOCKS },
+            packageName = row.packageName?.takeIf { it.length <= SyncLimits.MAX_PACKAGE_NAME_LENGTH },
+            plannerTaskId = row.plannerTaskId,
+            budgetId = row.budgetId
+        )
+    }
+
     /** A request of extras only: no sessions, so an older server answers it like an empty sync. */
     fun extrasRequest(batch: List<SyncExtra>, deviceId: String, nowMs: Long) = AndroidSyncRequest(
         sessions = emptyList(),
@@ -64,7 +92,8 @@ object SyncWire {
         pickups = batch.filterIsInstance<SyncExtra.Pickup>().map { pickup(it.row) },
         loops = batch.filterIsInstance<SyncExtra.Loop>().mapNotNull { loop(it.row) },
         interruptions = batch.filterIsInstance<SyncExtra.Interruption>().map { interruption(it.row) },
-        derailments = batch.filterIsInstance<SyncExtra.Derailment>().mapNotNull { derailment(it.row) }
+        derailments = batch.filterIsInstance<SyncExtra.Derailment>().mapNotNull { derailment(it.row) },
+        nudges = batch.filterIsInstance<SyncExtra.Nudge>().mapNotNull { nudge(it.row) }
     )
 
     /**
@@ -80,6 +109,7 @@ object SyncWire {
                 is SyncExtra.Loop -> body.loopsStored != null
                 is SyncExtra.Interruption -> body.interruptionsStored != null
                 is SyncExtra.Derailment -> body.derailmentsStored != null
+                is SyncExtra.Nudge -> body.nudgesStored != null
             }
         }
     }

@@ -19,6 +19,9 @@ import com.timeorganizer.usagetracker.notify.Notifications
 import com.timeorganizer.usagetracker.notify.PhoneSilence
 import com.timeorganizer.usagetracker.now.NowClient
 import com.timeorganizer.usagetracker.now.NowFacts
+import com.timeorganizer.usagetracker.nudge.NudgeAnswer
+import com.timeorganizer.usagetracker.nudge.NudgeKind
+import com.timeorganizer.usagetracker.nudge.NudgeLog
 import com.timeorganizer.usagetracker.ramp.StartRampMonitor
 import com.timeorganizer.usagetracker.usagestats.UsageStatsCollector
 import kotlinx.coroutines.CancellationException
@@ -94,6 +97,14 @@ object BlockEndMonitor {
                 } catch (_: Exception) {
                     // A button that couldn't be saved changes nothing; the block was settled when it was posted.
                 }
+                NudgeLog.answered(
+                    app, NudgeKind.BLOCK_END,
+                    when (action) {
+                        BlockEndActionReceiver.ACTION_NOTE -> NudgeAnswer.NOTE
+                        BlockEndActionReceiver.ACTION_DISMISSED -> NudgeAnswer.SWIPED
+                        else -> NudgeAnswer.OK
+                    }
+                )
                 if (action == BlockEndActionReceiver.ACTION_NOTE) keepNote(app, blockId, note)
             }
             evaluateSafely(app)
@@ -163,9 +174,14 @@ object BlockEndMonitor {
         )
         val step = BlockEndPolicy.decide(prefs.state, input)
         prefs.state = step.state
-        if (step.cancel) BlockEndNotifier.cancel(app)
+        if (step.cancel) {
+            BlockEndNotifier.cancel(app)
+            NudgeLog.takenDown(app, NudgeKind.BLOCK_END, now)
+        }
         step.post?.let { nudge ->
             BlockEndNotifier.post(app, nudge)
+            // Prompt 29: the heads-up has only its answer; taken down at the block's end it expired with it.
+            NudgeLog.posted(app, NudgeKind.BLOCK_END, now, plannerTaskId = nudge.block.plannerTaskId, blockEndMs = nudge.block.endMs)
             // The next block's ramp waits a few minutes into it and asks only if the user hasn't moved on (decision 33-1).
             BlockEndPolicy.handsOverTo(nudge)?.let { StartRampMonitor.announce(app, it, now).join() }
         }

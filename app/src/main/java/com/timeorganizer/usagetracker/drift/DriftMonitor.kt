@@ -14,6 +14,9 @@ import com.timeorganizer.usagetracker.notify.Notifications
 import com.timeorganizer.usagetracker.notify.PhoneSilence
 import com.timeorganizer.usagetracker.now.KeptDistractions
 import com.timeorganizer.usagetracker.now.NowClient
+import com.timeorganizer.usagetracker.nudge.NudgeAnswer
+import com.timeorganizer.usagetracker.nudge.NudgeKind
+import com.timeorganizer.usagetracker.nudge.NudgeLog
 import com.timeorganizer.usagetracker.usagestats.UsageStatsCollector
 import com.timeorganizer.usagetracker.watch.ForegroundChange
 import com.timeorganizer.usagetracker.watch.ForegroundWatcher
@@ -106,6 +109,15 @@ object DriftMonitor {
             } catch (_: Exception) {
                 // A button that couldn't be saved changes nothing.
             }
+            NudgeLog.answered(
+                app, NudgeKind.DRIFT,
+                when (action) {
+                    DriftActionReceiver.ACTION_MORE -> NudgeAnswer.FIVE_MORE
+                    DriftActionReceiver.ACTION_DISMISSED -> NudgeAnswer.SWIPED
+                    DriftActionActivity.ACTION_SWITCH_PLAN -> NudgeAnswer.SWITCH_PLAN
+                    else -> NudgeAnswer.BACK_TO_IT
+                }
+            )
             evaluateSafely(app)
         }
     }
@@ -123,7 +135,10 @@ object DriftMonitor {
                     val prefs = DriftPreferences(app)
                     val before = prefs.state
                     prefs.state = DriftPolicy.quiet(before, blockId)
-                    if (before.showing && before.blockId == blockId) DriftNotifier.cancel(app)
+                    if (before.showing && before.blockId == blockId) {
+                        DriftNotifier.cancel(app)
+                        NudgeLog.takenDown(app, NudgeKind.DRIFT)
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -191,10 +206,18 @@ object DriftMonitor {
         )
         val step = DriftPolicy.decide(prefs.state, input)
         prefs.state = step.state
-        if (step.cancel) DriftNotifier.cancel(app)
+        if (step.cancel) {
+            DriftNotifier.cancel(app)
+            NudgeLog.takenDown(app, NudgeKind.DRIFT, now)
+        }
         step.post?.let {
             DriftNotifier.post(app, it)
             NudgeGap.posted(app, NudgeFamily.DRIFT, now)
+            // Prompt 29: left within 2 min is read over the distraction apps counted now.
+            NudgeLog.posted(
+                app, NudgeKind.DRIFT, now, plannerTaskId = it.block.plannerTaskId, packageName = it.packageName,
+                countedPackages = packages
+            )
         }
         // Prompt 24's decision log. "Held" is read from the inputs: a distraction app in front in a block not yet settled
         // while something holds the nudge, which is when the policy would wait.

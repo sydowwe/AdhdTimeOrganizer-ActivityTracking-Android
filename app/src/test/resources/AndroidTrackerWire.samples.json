@@ -12,6 +12,8 @@
     "interruptionsDropped": 0,
     "derailmentsStored": 1,
     "derailmentsDropped": 0,
+    "nudgesStored": 2,
+    "nudgesDropped": 0,
     "syncedUpToUtc": "2026-10-23T08:15:00.0000000Z"
   },
   "rules": [
@@ -86,6 +88,10 @@
     ],
     "derailments": [
       { "packageName": "com.whatsapp", "notifiedUtc": "2026-10-23T07:02:00.000Z", "startUtc": "2026-10-23T07:02:30.000Z", "endUtc": "2026-10-23T07:36:30.000Z", "endedBy": "Returned" }
+    ],
+    "nudges": [
+      { "kind": "Drift", "postedUtc": "2026-10-23T07:45:00.000Z", "repeat": false, "answer": "BackToIt", "answeredUtc": "2026-10-23T07:45:40.000Z", "outcome": "Left", "packageName": "com.reddit.frontpage", "plannerTaskId": 7 },
+      { "kind": "DailyLimit", "postedUtc": "2026-10-22T19:10:00.000Z", "repeat": false, "answer": "None", "outcome": "Minutes", "outcomeValue": 25, "budgetId": 5 }
     ]
   },
   "ignoreRequest": { "appLabel": "Instagram", "appCategory": "Social" },

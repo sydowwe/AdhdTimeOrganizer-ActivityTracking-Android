@@ -387,7 +387,9 @@ dashboard counts them per day and per hour and by rule and answer ("3 loops toda
 
 **Not built, still open.**
 - **The thresholds as settings.** 6 unlocks / 10 min and 6 apps / 5 min / 60 s are constants, chosen conservative before any
-  data. Tune them from a week of stored loops first; a setting only if one size really doesn't fit.
+  data. Tune them from a week of stored loops first; a setting only if one size really doesn't fit. **Since prompt 29
+  (2026-11-30) there is data:** each check-in's answer and the unlocks in the 30 min after it reach the server
+  (`tracker_nudge`, `POST activity-tracking/android/nudges`).
 - **Telling a chat from a loop without the list.** The log can't (same timing). A `NotificationListenerService` (prompt 15's
   notification interruptions) could see that a pickup followed a message, and not count it; it is a permission of its own.
 - **Pre-ticking the obvious chat apps** — the default SMS app (`RoleManager.ROLE_SMS`) and the dialer — instead of starting
@@ -486,6 +488,30 @@ in the server repo's `review/androidTrackerPrompts/decisions.md`; see `CLAUDE.md
 - **The stop-note request on the wire sample.** `POST tracker/stop-note` is pinned in the desktop's sample (`stopNoteRequest`,
   `stopNoteRefused`), not in the android one, so a rename would read as a 400 here. Adding it is a server test-resource change.
 - **Seeing the queue.** A note waiting to be sent (offline) shows nowhere; captures have the Quick capture card's count.
+
+---
+
+## 20. Which nudges work — built 2026-11-30 (prompt 29), not yet seen on a device; the web's card is a frontend prompt
+
+**Why.** Seven kinds of nudge, each tuned by guesswork. Without knowing what followed each one, nobody can tell which help and
+which are noise — and the loop check's thresholds said "tune from data first" with no data to tune from.
+
+**What was built.** Every nudge writes a row on the phone (`nudges.db`): when it went up, the answer (a button, a swipe, gone on
+its own, withdrawn) and what followed — drift and the chime: left the apps within 2 min; a limit: minutes in its apps to
+midnight; the loop check: unlocks in the next 30 min; the ramp: started / skipped / neither. The break's outcome (the desk used
+again within 10 min) is read on the server from the desk's minutes. Sent once settled; the server answers a "Nudges" card per
+kind with plain counts ("12 this week · back within 2 min 9 times"), and one app's history counts the drift nudges and chimes
+that named it. Decisions 29-1 to 29-6 in the server repo's `review/androidTrackerPrompts/decisions.md`; see `CLAUDE.md` →
+"Nudge outcomes".
+
+**Not built, still open.**
+- **The status screen's own "Nudges" line** ("4 today, 3 times back within 2 min"), read from `nudges.db` without the server.
+- **Drift's counted set minus the block's own mapped apps.** Drift's "left" is read over every distraction package at the post.
+  Someone who leaves Reddit for YouTube because the block *is* a lecture on YouTube went back to work, yet reads as "stayed".
+  Leaving out the apps mapped to the block's activity would fix it; rare enough to wait for a case.
+- **The desktop's nudges.** The server's table has a `source` column for them; the desktop writes nothing yet.
+- **Tuning from the data.** The drift window, the chime's interval, the break's length and the loop thresholds are all still the
+  first guesses. A few weeks of rows first.
 
 ---
 

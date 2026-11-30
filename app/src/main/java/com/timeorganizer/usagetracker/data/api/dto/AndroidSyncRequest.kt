@@ -1,9 +1,9 @@
 package com.timeorganizer.usagetracker.data.api.dto
 
 /**
- * [pickups] and [loops] since prompt 14, [interruptions] and [derailments] since 15. A server from before ignores them; the
- * phone sends them in requests of their own (empty [sessions]), after the sessions, so an older server's refusal of either
- * could never cost the other.
+ * [pickups] and [loops] since prompt 14, [interruptions] and [derailments] since 15, [nudges] since 29. A server from before
+ * ignores them; the phone sends them in requests of their own (empty [sessions]), after the sessions, so an older server's
+ * refusal of either could never cost the other.
  */
 data class AndroidSyncRequest(
     val sessions: List<AndroidSessionDto>,
@@ -12,7 +12,25 @@ data class AndroidSyncRequest(
     val pickups: List<AndroidPickupDto> = emptyList(),
     val loops: List<AndroidPickupLoopDto> = emptyList(),
     val interruptions: List<AndroidInterruptionDto> = emptyList(),
-    val derailments: List<AndroidDerailmentDto> = emptyList()
+    val derailments: List<AndroidDerailmentDto> = emptyList(),
+    val nudges: List<AndroidNudgeDto> = emptyList()
+)
+
+/**
+ * A nudge, once its answer and outcome are settled (prompt 29). [kind], [answer] and [outcome] are the server's member names
+ * (`NudgeKind.wire` …); a `null` is left out by Gson and read there as none.
+ */
+data class AndroidNudgeDto(
+    val kind: String,
+    val postedUtc: String,
+    val repeat: Boolean,
+    val answer: String,
+    val answeredUtc: String? = null,
+    val outcome: String? = null,
+    val outcomeValue: Int? = null,
+    val packageName: String? = null,
+    val plannerTaskId: Long? = null,
+    val budgetId: Long? = null
 )
 
 /** A pickup that is over. Instants as a session's: UTC ISO-8601 with milliseconds. */

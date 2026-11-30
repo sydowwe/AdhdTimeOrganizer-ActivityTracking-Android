@@ -10,6 +10,8 @@ import com.timeorganizer.usagetracker.notify.NudgeGap
 import com.timeorganizer.usagetracker.notify.Notifications
 import com.timeorganizer.usagetracker.notify.PhoneSilence
 import com.timeorganizer.usagetracker.now.KeptDistractions
+import com.timeorganizer.usagetracker.nudge.NudgeKind
+import com.timeorganizer.usagetracker.nudge.NudgeLog
 import com.timeorganizer.usagetracker.usagestats.UsageStatsCollector
 import com.timeorganizer.usagetracker.watch.ForegroundChange
 import com.timeorganizer.usagetracker.watch.ForegroundWatcher
@@ -135,6 +137,8 @@ object ChimeMonitor {
         step.chime?.let {
             ChimeNotifier.post(app, it)
             NudgeGap.posted(app, NudgeFamily.CHIME, now)
+            // Prompt 29: whether the stretch broke within 2 min is read over the chosen apps the sittings were.
+            NudgeLog.posted(app, NudgeKind.CHIME, now, packageName = it.packages.firstOrNull(), countedPackages = chosenNow)
         }
         // Prompt 24's decision log: a chime said, or a mark passed in silence (skipped, never said later).
         val markPassed = step.state.chimedMs > 0L &&

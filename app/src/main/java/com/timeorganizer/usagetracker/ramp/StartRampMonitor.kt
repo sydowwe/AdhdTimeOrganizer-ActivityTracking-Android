@@ -15,6 +15,9 @@ import com.timeorganizer.usagetracker.notify.NudgeGap
 import com.timeorganizer.usagetracker.notify.Notifications
 import com.timeorganizer.usagetracker.notify.PhoneSilence
 import com.timeorganizer.usagetracker.now.NowClient
+import com.timeorganizer.usagetracker.nudge.NudgeAnswer
+import com.timeorganizer.usagetracker.nudge.NudgeKind
+import com.timeorganizer.usagetracker.nudge.NudgeLog
 import com.timeorganizer.usagetracker.watch.ForegroundChange
 import com.timeorganizer.usagetracker.watch.ForegroundWatcher
 import kotlinx.coroutines.CancellationException
@@ -105,6 +108,15 @@ object StartRampMonitor {
                 } catch (_: Exception) {
                     // A button that couldn't be saved changes nothing; the block was settled when it was posted.
                 }
+                NudgeLog.answered(
+                    app, NudgeKind.RAMP,
+                    when (action) {
+                        StartRampActionReceiver.ACTION_LATER -> NudgeAnswer.IN_TWO_MIN
+                        StartRampActionReceiver.ACTION_DISMISSED -> NudgeAnswer.SWIPED
+                        StartRampActionReceiver.ACTION_NOT_THIS_ONE -> NudgeAnswer.NOT_THIS_ONE
+                        else -> NudgeAnswer.START_NOW
+                    }
+                )
                 when (action) {
                     StartRampActionActivity.ACTION_START -> startInPlanner(blockId)
                     StartRampActionReceiver.ACTION_NOT_THIS_ONE -> {
@@ -212,10 +224,15 @@ object StartRampMonitor {
         )
         val step = StartRampPolicy.decide(prefs.state, input)
         prefs.state = step.state
-        if (step.cancel) StartRampNotifier.cancel(app)
+        if (step.cancel) {
+            StartRampNotifier.cancel(app)
+            NudgeLog.takenDown(app, NudgeKind.RAMP, now)
+        }
         step.post?.let {
             StartRampNotifier.post(app, it)
             NudgeGap.posted(app, NudgeFamily.RAMP, now)
+            // Prompt 29: started, skipped or neither is settled by the block's end.
+            NudgeLog.posted(app, NudgeKind.RAMP, now, plannerTaskId = it.block.plannerTaskId, blockEndMs = it.block.endMs)
         }
         // Prompt 24's decision log. The policy watches only while a due ramp is held, so that is exact here.
         val decision = when {

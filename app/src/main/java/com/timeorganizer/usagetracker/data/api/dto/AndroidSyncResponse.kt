@@ -25,5 +25,8 @@ data class AndroidSyncResponse(
     val interruptionsDropped: Int? = null,
     /** The derailments' acknowledgement, as [interruptionsStored]. */
     val derailmentsStored: Int? = null,
-    val derailmentsDropped: Int? = null
+    val derailmentsDropped: Int? = null,
+    /** The nudges' acknowledgement (prompt 29), as [pickupsStored]: `null` from a server before 29. */
+    val nudgesStored: Int? = null,
+    val nudgesDropped: Int? = null
 )
