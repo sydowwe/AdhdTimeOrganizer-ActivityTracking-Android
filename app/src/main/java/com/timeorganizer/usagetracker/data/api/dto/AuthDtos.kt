@@ -13,11 +13,19 @@ data class LoginRequest(
 /**
  * `TrackerGoogleLoginRequest`: the ID token Credential Manager returned. The server always issues the phone's session
  * for it (the token must have been issued to our Android client), so there is no `client`. `timezone` (IANA) is used
- * only when this sign-in creates the account.
+ * only when this sign-in creates the account. `nonce` is the one fetched before the sheet and set on Google's request
+ * (prompt 40): the server requires the token to carry it, and spends it.
  */
 data class GoogleLoginRequest(
     val idToken: String,
-    val timezone: String
+    val timezone: String,
+    val nonce: String
+)
+
+/** `TrackerGoogleNonceResponse` (prompt 40): one login's nonce. Nullable because Gson fills what the server sent. */
+data class GoogleNonceResponse(
+    val nonce: String?,
+    val expiresAt: String? = null
 )
 
 data class RefreshRequest(

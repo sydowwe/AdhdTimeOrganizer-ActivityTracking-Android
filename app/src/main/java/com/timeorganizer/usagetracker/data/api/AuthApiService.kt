@@ -2,6 +2,7 @@ package com.timeorganizer.usagetracker.data.api
 
 import com.timeorganizer.usagetracker.data.api.dto.AuthResponse
 import com.timeorganizer.usagetracker.data.api.dto.GoogleLoginRequest
+import com.timeorganizer.usagetracker.data.api.dto.GoogleNonceResponse
 import com.timeorganizer.usagetracker.data.api.dto.LatestReleaseResponse
 import com.timeorganizer.usagetracker.data.api.dto.LoginRequest
 import com.timeorganizer.usagetracker.data.api.dto.LogoutRequest
@@ -26,6 +27,10 @@ interface AuthApiService {
     suspend fun login(
         @Body request: LoginRequest
     ): Response<AuthResponse>
+
+    /** "Sign in with Google"'s first call (prompt 40): a one-use nonce to set on Google's request. Anonymous. */
+    @POST("auth/tracker/login/google/nonce")
+    suspend fun googleNonce(): Response<GoogleNonceResponse>
 
     @POST("auth/tracker/login/google")
     suspend fun loginGoogle(

@@ -16,6 +16,8 @@ import com.timeorganizer.usagetracker.util.Constants
  * "Sign in with Google" through Credential Manager: Google's account sheet, then an ID token for the server's web client
  * ([Constants.GOOGLE_SERVER_CLIENT_ID]). The token goes to `auth/tracker/login/google` as is; the server verifies it.
  * The token is never stored or logged: it names the user's email.
+ *
+ * The request carries the server's nonce (prompt 40, [GoogleLoginSteps]), which Google signs into the token.
  */
 object GoogleSignIn {
 
@@ -31,10 +33,16 @@ object GoogleSignIn {
 
     val isConfigured: Boolean get() = Constants.GOOGLE_SERVER_CLIENT_ID.isNotBlank()
 
-    /** Shows Google's sheet over [activity]; suspends until the user picks an account or closes it. */
-    suspend fun requestIdToken(activity: Activity): Outcome {
+    /**
+     * Shows Google's sheet over [activity], asking for a token that carries [nonce]; suspends until the user picks an
+     * account or closes it.
+     */
+    suspend fun requestIdToken(activity: Activity, nonce: String): Outcome {
+        val option = GetSignInWithGoogleOption.Builder(Constants.GOOGLE_SERVER_CLIENT_ID)
+            .setNonce(nonce)
+            .build()
         val request = GetCredentialRequest.Builder()
-            .addCredentialOption(GetSignInWithGoogleOption.Builder(Constants.GOOGLE_SERVER_CLIENT_ID).build())
+            .addCredentialOption(option)
             .build()
 
         return try {

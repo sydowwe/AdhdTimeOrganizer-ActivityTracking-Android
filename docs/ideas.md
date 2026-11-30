@@ -508,10 +508,8 @@ in the server repo's `review/androidTrackerPrompts/decisions.md`; see `CLAUDE.md
   `queryEvents` from 14 or 30 days back is free to try on first run. **Measured first (prompt 24 item 5):** the diagnostics
   say "Usage log reaches back to …" (`UsageLogReach`). Widen `Constants.FIRST_RUN_BACKFILL_MS` only once the Xiaomi's and
   the S23's figures are in, and to no more than they reach.
-- **The phone's data in the GDPR export (server).** `GET /user/data-export` carries the desktop and web-extension ledgers
-  and `TrackerSourceStatus`, but nothing the phone sent: `AndroidSessionData` and `AndroidReportedApp` are listed as known
-  gaps in `UserDataExportAndDeletionTests.KnownGaps`, and prompt 14's pickup and loop tables join them (the owner,
-  2026-10-29: "write it in the future ideas"), as do 15's interruption and derailment tables (decision 15-6). Erasure is covered: every one cascades from the user. One query per table in
-  `GetUserDataExportEndpoint`, then off the known-gaps list.
+- **The phone's data in the GDPR export (server) — done 2026-11-30 (prompt 40, server `3baaa39b`).** All seven of the
+  phone's tables are in `GET /user/data-export` under `activityTracking.androidTracking`, with every column; the desktop and
+  web ledgers now carry theirs too (they had only ids), and the file is streamed.
 - **Expedited sync on app close.** When the status screen goes to the background, enqueue an expedited one-off
   sync so what the user just saw counted is on the server a minute later rather than fifteen.

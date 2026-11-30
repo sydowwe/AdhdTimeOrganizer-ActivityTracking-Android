@@ -16,11 +16,11 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import com.timeorganizer.usagetracker.auth.GoogleLoginSteps
 import com.timeorganizer.usagetracker.auth.GoogleSignIn
 import com.timeorganizer.usagetracker.auth.SignOutReason
 import com.timeorganizer.usagetracker.data.api.RetrofitClient
 import com.timeorganizer.usagetracker.data.api.dto.AuthResponse
-import com.timeorganizer.usagetracker.data.api.dto.GoogleLoginRequest
 import com.timeorganizer.usagetracker.data.api.dto.LoginRequest
 import com.timeorganizer.usagetracker.data.api.dto.TwoFactorLoginRequest
 import com.timeorganizer.usagetracker.data.local.AuthPreferences
@@ -145,11 +145,27 @@ class LoginActivity : AppCompatActivity() {
         setLoading(true)
 
         lifecycleScope.launch {
-            val outcome = GoogleSignIn.requestIdToken(this@LoginActivity)
+            // A fresh nonce every time: the server takes each one once, within five minutes (prompt 40).
+            val nonceStep = withContext(Dispatchers.IO) {
+                try {
+                    RetrofitClient.authApiService.googleNonce().let { GoogleLoginSteps.nonceFrom(it.code(), it.body()) }
+                } catch (_: Exception) {
+                    GoogleLoginSteps.nonceFrom(null, null)
+                }
+            }
+            val nonce = when (nonceStep) {
+                is GoogleLoginSteps.NonceStep.Ready -> nonceStep.nonce
+                GoogleLoginSteps.NonceStep.Offline -> return@launch onGoogleStopped(R.string.login_network_error)
+                GoogleLoginSteps.NonceStep.Throttled -> return@launch onGoogleStopped(R.string.login_too_many_attempts)
+                GoogleLoginSteps.NonceStep.Unavailable -> return@launch onGoogleStopped(R.string.login_google_unavailable)
+                is GoogleLoginSteps.NonceStep.Failed -> return@launch onGoogleStopped(R.string.login_google_failed)
+            }
+
+            val outcome = GoogleSignIn.requestIdToken(this@LoginActivity, nonce)
             setLoading(false)
             when (outcome) {
                 is GoogleSignIn.Outcome.Token -> {
-                    val request = GoogleLoginRequest(outcome.idToken, ZoneId.systemDefault().id)
+                    val request = GoogleLoginSteps.loginRequest(outcome.idToken, nonce, ZoneId.systemDefault().id)
                     submit({ RetrofitClient.authApiService.loginGoogle(request) }, viaGoogle = true, handleBody = ::onFirstStep)
                 }
                 GoogleSignIn.Outcome.Cancelled -> Unit
@@ -157,6 +173,12 @@ class LoginActivity : AppCompatActivity() {
                 GoogleSignIn.Outcome.Failed -> showError(R.string.login_google_failed)
             }
         }
+    }
+
+    /** The nonce couldn't be had, so Google's sheet isn't shown. */
+    private fun onGoogleStopped(@StringRes message: Int) {
+        setLoading(false)
+        showError(message)
     }
 
     /** The first step's answer (password or Google): the token pair (`false`, let [submit] finish), or the 2FA hand-off. */

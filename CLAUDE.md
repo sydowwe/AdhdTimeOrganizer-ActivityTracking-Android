@@ -382,6 +382,14 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   phone's session for it. **Setup outside the code:** an Android OAuth client in the server's Google Cloud project for
   each signing key (package + SHA-1; Google refuses a build whose key has none), its id in the server's env var, and the
   server's web client id as the build type's `googleServerClientId` in `app/build.gradle.kts` (blank hides the button).
+- **Every Google sign-in carries a one-use nonce (prompt 40, 2026-11-30).** The button first asks
+  `POST auth/tracker/login/google/nonce` (anonymous) for one, sets it on the option (`setNonce`), and sends it back beside
+  the token (`GoogleLoginRequest.nonce`). Google signs it into the token; the server requires the claim to equal the
+  request's nonce and spends it before anything else, so a captured token can't be sent twice. **Required by the server**:
+  a build without it can't sign in with Google there. A nonce lasts five minutes and one attempt, so a new one is fetched
+  on every press, never kept. No nonce, no sheet: offline → the network message, 429 → "too many attempts", 404 (a server
+  from before) → "isn't available on this server". The pure half (`GoogleLoginSteps`) is tested in `GoogleLoginStepsTest`.
+  **Deploy the server first.**
 - **Google Password Manager offers the web's saved sign-ins** through a Digital Asset Link: the email and password
   fields carry `autofillHints`, the manifest's `asset_statements` (generated per build type from `WEB_APP_ROOT` by
   `environment(…)`) points at the web app's `/.well-known/assetlinks.json`, a static file in the
