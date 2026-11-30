@@ -19,8 +19,11 @@ data class CountdownBlock(
 /** What the watcher's notification says. */
 sealed interface WatchLine {
 
-    /** A block covers now: "Thesis · until 11:30" with a countdown to [endMs]. [name] `null`: "Planned block". */
-    data class Block(val plannerTaskId: Long, val name: String?, val endMs: Long) : WatchLine
+    /**
+     * A block covers now: "Thesis · until 11:30" with a countdown to [endMs]. [name] `null`: "Planned block". [promoted]: ongoing
+     * and asking Android 16 for a status-bar chip ([CountdownChip], decision 32-5).
+     */
+    data class Block(val plannerTaskId: Long, val name: String?, val endMs: Long, val promoted: Boolean = false) : WatchLine
 
     /** No block covers now: "Focus watch on until …", or plain "Focus watch on" for [ForegroundWatcher.INDEFINITELY]. */
     data class Watch(val untilMs: Long) : WatchLine
@@ -40,10 +43,13 @@ object WatchNotificationText {
             CountdownBlock(it.plannerTaskId, it.activityName, it.startMs, it.endMs, it.inProgress)
         }
 
-    /** The line for [nowMs], the watcher running until [watchEndsAtMs]. */
-    fun line(blocks: List<CountdownBlock>, watchEndsAtMs: Long, nowMs: Long): WatchLine {
+    /**
+     * The line for [nowMs], the watcher running until [watchEndsAtMs]. [promote]: the status-bar chip is turned on (and the
+     * phone has it); only a block's line is promoted, never the plain watch.
+     */
+    fun line(blocks: List<CountdownBlock>, watchEndsAtMs: Long, nowMs: Long, promote: Boolean = false): WatchLine {
         val block = covering(blocks, nowMs) ?: return WatchLine.Watch(watchEndsAtMs)
-        return WatchLine.Block(block.plannerTaskId, block.name.trim().ifEmpty { null }, block.endMs)
+        return WatchLine.Block(block.plannerTaskId, block.name.trim().ifEmpty { null }, block.endMs, promote)
     }
 
     /**
@@ -64,12 +70,15 @@ object WatchNotificationText {
      * - an unchanged line is never posted again (a moved end of some reason must not bring back a swiped notification);
      * - a changed line updates one still showing, in place and silently;
      * - a swiped countdown stays gone for the rest of **that block**, even when it is extended or renamed in the planner; the
-     *   next block brings it back (decision 32-4). Anything else changed is posted, as before 32 (a new end time).
+     *   next block brings it back (decision 32-4) — or turning the status-bar chip on, which asks for it in so many words
+     *   (32-5). Anything else changed is posted, as before 32 (a new end time).
      */
     fun shouldPost(shown: WatchLine?, next: WatchLine, stillShowing: Boolean): Boolean = when {
         shown == null -> true
         next == shown -> false
         stillShowing -> true
-        else -> !(shown is WatchLine.Block && next is WatchLine.Block && shown.plannerTaskId == next.plannerTaskId)
+        shown is WatchLine.Block && next is WatchLine.Block && shown.plannerTaskId == next.plannerTaskId ->
+            next.promoted && !shown.promoted
+        else -> true
     }
 }

@@ -127,6 +127,31 @@ class WatchNotificationTextTest {
         assertTrue(WatchNotificationText.shouldPost(shown, WatchLine.Block(8, "Email", now + 60 * min), stillShowing = false))
     }
 
+    // --- the status-bar chip (32-5) ---
+
+    @Test
+    fun theChip_promotesOnlyABlocksLine_neverThePlainWatch() {
+        val thesis = block(7, now - min, now + 23 * min, name = "Thesis")
+
+        assertEquals(
+            WatchLine.Block(7, "Thesis", now + 23 * min, promoted = true),
+            WatchNotificationText.line(listOf(thesis), watchUntil, now, promote = true)
+        )
+        assertFalse((WatchNotificationText.line(listOf(thesis), watchUntil, now) as WatchLine.Block).promoted)
+        assertEquals(WatchLine.Watch(watchUntil), WatchNotificationText.line(emptyList(), watchUntil, now, promote = true))
+    }
+
+    @Test
+    fun turningTheChipOnMidBlock_bringsBackASwipedCountdown_turningItOffDoesNot() {
+        val plain = WatchLine.Block(7, "Thesis", now + 23 * min)
+        val promoted = plain.copy(promoted = true)
+
+        assertTrue(WatchNotificationText.shouldPost(plain, promoted, stillShowing = false))
+        assertFalse(WatchNotificationText.shouldPost(promoted, plain, stillShowing = false))
+        // Shown: either way it is updated in place, so turning it off makes the notification swipeable again at once.
+        assertTrue(WatchNotificationText.shouldPost(promoted, plain, stillShowing = true))
+    }
+
     @Test
     fun theWatchLine_keepsItsOldRule_aNewEndTimeIsPosted() {
         val shown = WatchLine.Watch(watchUntil)

@@ -524,11 +524,15 @@ mid-block anyway; a countdown in the shade and on the lock screen makes the rema
 now and counts down to its end with the system's chronometer, so nothing redraws it. Every block, started or not; the started
 one, else the one ending first, when they overlap. A swiped countdown stays gone for that block; the next one brings it back. The
 lock screen follows Android's "sensitive content" setting, with a neutral "Planned block" version where names are hidden.
-Decisions 32-1 to 32-4 in the server repo's `review/androidTrackerPrompts/decisions.md`; see `CLAUDE.md` → "Foreground watcher".
+On Android 16 an opt-in, "Block countdown in the status bar", makes it a Live Update (a promoted ongoing notification, a
+status-bar chip) for the length of the block; `compileSdk` went to 36 and androidx.core to 1.17 for it. Decisions 32-1 to 32-5 in
+the server repo's `review/androidTrackerPrompts/decisions.md`; see `CLAUDE.md` → "Foreground watcher".
 
 **Not built, still open.**
-- **Android 16's Live Updates** (a promoted ongoing notification, a status-bar chip with the time left): needs `compileSdk 36`.
-  The countdown is the obvious first user of it.
+- **The chip's text.** No `setShortCriticalText`: the chip is left to show what Android makes of the chronometer. If the device
+  shows only the app icon, a short "23m" would need a redraw each minute, which this design avoids.
+- **Live Updates on maker skins.** Samsung's Now Bar and Xiaomi's own island may or may not take Google's promoted notifications;
+  the decision log's `chip:*` line says what happened on each phone.
 - **A countdown when the watcher isn't running** (break nudge off, *I'm done for now*, no battery exemption). Its own ongoing
   notification would cover it, at the cost of one more permanent line in the shade (rejected for now, 32-1).
 - **The lock screen at all.** The "Focus watch" channel is low importance and silent; some phones hide silent notifications on

@@ -41,7 +41,7 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `watch/ForegroundTracker.kt`, `watch/WatchReasons.kt` | **Pure.** Events → "came to the front / left" on top of `SessionBuilder`; who asked to watch until when |
 | `watch/ForegroundWatcher.kt` | The API features use: `watch(reason, until)` / `stop(reason)`, listeners, `inFront` |
 | `watch/ForegroundWatchService.kt` | The `specialUse` foreground service that polls the usage log while a reason is active |
-| `watch/WatchNotificationText.kt`, `watch/CountdownBlocks.kt` | **Pure** / kept. What the watcher's notification says: the block covering now and its countdown, when to post after a swipe (prompt 32); the blocks it counts down, kept after each sync |
+| `watch/WatchNotificationText.kt`, `watch/CountdownBlocks.kt`, `watch/CountdownChip.kt` | **Pure** / kept / setting. What the watcher's notification says: the block covering now and its countdown, when to post after a swipe (prompt 32); the blocks it counts down, kept after each sync; the opt-in status-bar chip (Android 16) |
 | `review/EveningReviewDecider.kt`, `review/ReviewText.kt`, `review/RuleOutcome.kt` | **Pure.** When the evening review is due and when the moment is heard again; durations, the app line, the server's instants; a rule-create status → what the screen does |
 | `review/EveningReviewRunner.kt`, `review/EveningReviewNotifier.kt`, `review/ReviewPreferences.kt` | The review after each sync run: hear the moment, ask `unmapped`, post the question; its switch and state |
 | `review/ReviewActivity.kt`, `review/SnoozeState.kt` | The review screen: one card per unmapped app — map to the suggestion, choose an activity, ignore, snooze, skip; **pure** snooze expiry |
@@ -496,8 +496,19 @@ tasks race to write its new schema file. The file is fine once one of them has; 
     shade" is `NotificationManager.activeNotifications`. Only a line that could be posted counts as shown.
   - **The lock screen** (32-3, as 33-3): `VISIBILITY_PRIVATE`, so Android's "sensitive content" setting decides whether the name
     shows; where it hides it, a public version "Planned block · until 11:30" keeps the countdown.
-  - **Not seen on a device**: the chronometer, the swipe check, and whether a low-importance silent notification shows on the
-    lock screen at all (some phones hide silent ones there; changing that would mean a new channel id).
+  - **The status-bar chip (32-5, opt-in, Android 16+):** the status screen's "Block countdown in the status bar" card (hidden
+    before Android 16; off by default; this phone's setting, kept on an account switch) makes a block's line **ongoing** and
+    asks to be promoted (`setRequestPromotedOngoing`): Android 16's Live Update, a chip in the status bar. Only a block's line;
+    the plain watch line stays swipeable, so the 1.2.1 rule holds for everyone else. `CountdownChip` holds the switch and reads
+    `canPostPromotedNotifications` (the card says when "Live Updates" are off for the app and opens that page). Turning it on
+    mid-block brings back a swiped countdown. Two seconds after a promoted post the service records in the decision log
+    (source `watch`) whether Android promoted it: `chip:promoted`, `chip:not-promoted`, `chip:not-promotable`,
+    `chip:off-in-settings`, `chip:not-showing`. This is why `compileSdk` is 36 and androidx.core 1.17 (the promoted calls;
+    `targetSdk` stays 35), and the manifest declares `POST_PROMOTED_NOTIFICATIONS` (named in API 36.1, a normal permission).
+  - **Not seen on a device**: the chronometer, the swipe check, whether a low-importance silent notification shows on the
+    lock screen at all (some phones hide silent ones there; changing that would mean a new channel id), and the chip: whether
+    a low-importance channel can be promoted, what the chip shows without `setShortCriticalText`, and whether a promoted
+    notification can still be swiped.
 
 ### `/now` — what every nudge asks first
 - **`GET tracker/android/now`** is the server's view of right now: `silentReason` (an away day, quiet hours, absent — any

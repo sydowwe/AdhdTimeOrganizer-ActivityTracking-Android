@@ -32,7 +32,10 @@ _Last updated: 2026-11-24._
   covering now and counts down to its end (`CLAUDE.md` → *Foreground watcher*). On the device: the chronometer ticking in the
   shade and on the lock screen (whether a silent low-importance notification shows there at all), a swipe keeping it gone
   until the next block, and the neutral version with "hide sensitive content" on.
-- 689 tests pass (2026-12-01, prompt 32); `lintDebug` exits 0.
+  **Its status-bar chip** (decision 32-5, after 1.9.0, opt-in, Android 16 only) moved `compileSdk` to 36 and androidx.core to
+  1.17. On an Android 16 phone: turn on "Block countdown in the status bar", wait for a block, and read the decision log's
+  `chip:*` line (source `watch`): it says whether Android promoted it.
+- 721 tests pass (2026-12-01, prompt 32's chip); `lintDebug` exits 0.
 - **1.8.0 (code 12), tag `v1.8.0`, is published on the test server** (prompt 28, decision 28-k): `test-release -Publish`
   uploaded it 2026-11-25, SHA-256 `cb120e94…c39711`. It carries prompt 20 and the debug update check. The web app's
   public `/android` page offers it once the test site's deploy carries it (it didn't yet when checked); the direct

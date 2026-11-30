@@ -18,6 +18,8 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.timeorganizer.usagetracker.MainActivity
 import com.timeorganizer.usagetracker.R
+import com.timeorganizer.usagetracker.diag.DiagLog
+import com.timeorganizer.usagetracker.diag.DiagSource
 import com.timeorganizer.usagetracker.notify.Notifications
 import com.timeorganizer.usagetracker.usagestats.SessionBuilder
 import com.timeorganizer.usagetracker.usagestats.UsageStatsCollector
@@ -68,7 +70,9 @@ class ForegroundWatchService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val now = System.currentTimeMillis()
         val reasons = ForegroundWatcher.reasonsFlow(this).value
-        val line = reasons.endsAtMs(now)?.let { WatchNotificationText.line(CountdownBlocks.flow(this).value, it, now) }
+        val line = reasons.endsAtMs(now)?.let {
+            WatchNotificationText.line(CountdownBlocks.flow(this).value, it, now, CountdownChip.isOn(this))
+        }
         // startForeground first, always: a service started this way that stops without it crashes the app.
         if (!goForeground(line) || !reasons.isActive(now)) {
             finish()
@@ -110,8 +114,10 @@ class ForegroundWatchService : Service() {
      * at a reason's end or a block's start or end, and when the screen comes on.
      */
     private suspend fun followReasons() {
-        combine(ForegroundWatcher.reasonsFlow(this), CountdownBlocks.flow(this), screenOn) { reasons, blocks, _ -> reasons to blocks }
-            .collectLatest { (reasons, blocks) ->
+        combine(
+            ForegroundWatcher.reasonsFlow(this), CountdownBlocks.flow(this), CountdownChip.flow(this), screenOn
+        ) { reasons, blocks, chip, _ -> Triple(reasons, blocks, chip && CountdownChip.supported()) }
+            .collectLatest { (reasons, blocks, promote) ->
                 while (true) {
                     val now = System.currentTimeMillis()
                     val endsAtMs = reasons.endsAtMs(now)
@@ -119,7 +125,7 @@ class ForegroundWatchService : Service() {
                         finish()
                         return@collectLatest
                     }
-                    show(WatchNotificationText.line(blocks, endsAtMs, now))
+                    show(WatchNotificationText.line(blocks, endsAtMs, now, promote))
                     // In deep sleep this may run late; the screen is off then, and turning it on looks again, so a countdown
                     // never sits past zero on the lock screen.
                     val next = listOfNotNull(reasons.nextEndMs(now), WatchNotificationText.nextChangeMs(blocks, now)).min()
@@ -135,8 +141,35 @@ class ForegroundWatchService : Service() {
     private fun show(line: WatchLine) {
         if (!WatchNotificationText.shouldPost(shownLine, line, stillShowing())) return
         if (!Notifications.canPost(this, Notifications.CHANNEL_FOREGROUND_WATCH)) return
+        val before = shownLine
         Notifications.post(this, Notifications.ID_FOREGROUND_WATCH, notification(line))
         shownLine = line
+        if (line is WatchLine.Block && line.promoted &&
+            !(before is WatchLine.Block && before.promoted && before.plannerTaskId == line.plannerTaskId)
+        ) scope.launch { recordPromotion() }
+    }
+
+    /**
+     * Whether Android made the chip, once per block (decision 32-5): the decision log is where the device pass reads it, as no
+     * one can tell from the code which skins show it. `notify` is asynchronous, so it looks a moment later. Codes only.
+     */
+    private suspend fun recordPromotion() {
+        delay(PROMOTION_CHECK_DELAY_MS)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return
+        val code = try {
+            val posted = getSystemService(NotificationManager::class.java).activeNotifications
+                .firstOrNull { it.id == Notifications.ID_FOREGROUND_WATCH }?.notification
+            when {
+                posted == null -> "chip:not-showing"
+                posted.flags and Notification.FLAG_PROMOTED_ONGOING != 0 -> "chip:promoted"
+                !CountdownChip.allowedBySystem(this) -> "chip:off-in-settings"
+                !NotificationCompat.hasPromotableCharacteristics(posted) -> "chip:not-promotable"
+                else -> "chip:not-promoted"
+            }
+        } catch (_: Exception) {
+            "chip:unreadable"
+        }
+        DiagLog.record(this, DiagSource.WATCH, code)
     }
 
     /** Whether the notification is still in the shade; `false` once the user swiped it away. */
@@ -222,6 +255,10 @@ class ForegroundWatchService : Service() {
             val unnamed = getString(R.string.watch_notification_block_unnamed)
             builder(getString(R.string.watch_notification_block_title, line.name ?: unnamed, until))
                 .countdownTo(line.endMs)
+                // The status-bar chip (decision 32-5, opt-in): Android 16 promotes only an ongoing notification that asks.
+                // Ongoing only for this block; the plain watch line goes back to swipeable.
+                .setOngoing(line.promoted)
+                .setRequestPromotedOngoing(line.promoted)
                 // The block's name is the user's own. Decision 32-3, as 33-3: Android's "sensitive content" setting decides
                 // whether the lock screen shows it; where it hides it, the countdown still shows, under a neutral title.
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -260,6 +297,9 @@ class ForegroundWatchService : Service() {
         /** Up to ~6 s to notice a switch, chosen 2026-10-19. See CLAUDE.md for the battery estimate. */
         const val POLL_INTERVAL_MS = 5_000L
         const val SETTLE_MS = 1_000L
+
+        /** How long after a post the status-bar chip is looked for; `notify` lands asynchronously. */
+        const val PROMOTION_CHECK_DELAY_MS = 2_000L
 
         /** How far back the first read looks for the app already in front; the screen is never on that long. */
         const val PRIME_LOOKBACK_MS = 6 * 60 * 60 * 1000L

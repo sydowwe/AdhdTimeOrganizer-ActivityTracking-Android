@@ -310,6 +310,13 @@
     <string name="block_end_card_switch">Say when a block you are in is about to end</string>
     <string name="block_end_card_hint">One quiet notification 5 minutes before the end of a planned block you are in: started, or worked on in the last 10 minutes at your desk or in an app mapped to it. It names what comes next, and Note where I stopped keeps one line for the next block of that activity, shown when it starts. Not for blocks under 20 minutes. When the desktop tracker was in use as the warning came due, it says it there instead; while you are at your desk it waits until you leave. Also waits during calls, Do Not Disturb, car mode, quiet hours and a Phone away timer. Needs notifications.</string>
 
+    <!-- Block countdown in the status bar (prompt 32): status card, Android 16 only -->
+    <string name="countdown_chip_card_title">Block countdown in the status bar</string>
+    <string name="countdown_chip_card_switch">Show the time left in a block as a status-bar chip</string>
+    <string name="countdown_chip_card_hint">While a planned block is on, the Focus watch notification counts down to its end. With this on, Android also shows it as a chip in the status bar and keeps it at the top of the shade while the block runs. Only while Focus watch runs anyway (the break nudge keeps it on through your blocks). Your phone\'s maker decides whether the chip appears.</string>
+    <string name="countdown_chip_card_blocked">Live Updates are turned off for this app in Android\'s settings, so no chip appears.</string>
+    <string name="countdown_chip_card_open_settings">Open setting</string>
+
     <!-- Start ramp: status card -->
     <string name="ramp_card_title">Start ramp</string>
     <string name="ramp_card_switch">Offer to start the timer when a planned block starts</string>

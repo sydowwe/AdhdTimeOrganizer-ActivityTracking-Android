@@ -45,6 +45,11 @@
          itself on the system's page; declaring it only lets the app be listed there. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
+    <!-- The block countdown's status-bar chip (prompt 32, opt-in): Android 16's promoted notifications. A normal permission,
+         granted at install; the user turns "Live Updates" off per app in the system's settings. Named in API 36.1, so not
+         known to compileSdk 36 by its constant. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+
     <!-- The foreground watcher; it runs only while a feature has asked to watch. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />

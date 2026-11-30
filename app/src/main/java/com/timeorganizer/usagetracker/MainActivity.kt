@@ -23,6 +23,7 @@ import com.timeorganizer.usagetracker.data.local.SyncPreferences
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.materialswitch.MaterialSwitch
+import androidx.core.view.isVisible
 import com.timeorganizer.usagetracker.breaks.BreakMonitor
 import com.timeorganizer.usagetracker.breaks.BreakPolicy
 import com.timeorganizer.usagetracker.breaks.BreakPreferences
@@ -75,6 +76,7 @@ import com.timeorganizer.usagetracker.today.TotalsCompareActivity
 import com.timeorganizer.usagetracker.today.TotalsReader
 import com.timeorganizer.usagetracker.update.UpdateChecker
 import com.timeorganizer.usagetracker.watch.CountdownBlocks
+import com.timeorganizer.usagetracker.watch.CountdownChip
 import com.timeorganizer.usagetracker.util.AppHibernation
 import com.timeorganizer.usagetracker.util.Constants
 import com.timeorganizer.usagetracker.util.HibernationState
@@ -170,6 +172,7 @@ class MainActivity : AppCompatActivity() {
         setUpBreakCard()
         setUpRampCard()
         setUpBlockEndCard()
+        setUpCountdownChipCard()
         setUpFocusCard()
         setUpDriftCard()
         setUpBudgetCard()
@@ -254,6 +257,7 @@ class MainActivity : AppCompatActivity() {
         updateChimeCard()
         updateLoopCard()
         updateFocusCard()
+        updateCountdownChipCard()
         updateUpdateLine()
         updateTodayTotals()
         checkBackendHealth()
@@ -343,6 +347,30 @@ class MainActivity : AppCompatActivity() {
             blockEndPrefs.blocks = blocks
             BlockEndMonitor.kick(this)
         }
+    }
+
+    /**
+     * The block countdown's status-bar chip (prompt 32, decision 32-5): Android 16 only, off by default. The watcher's
+     * notification follows the switch at once.
+     */
+    private fun setUpCountdownChipCard() {
+        if (!CountdownChip.supported()) return
+        findViewById<View>(R.id.cardCountdownChip).isVisible = true
+        val switch = findViewById<MaterialSwitch>(R.id.swCountdownChip)
+        switch.isChecked = CountdownChip.isOn(this)
+        switch.setOnCheckedChangeListener { _, checked ->
+            CountdownChip.set(this, checked)
+            updateCountdownChipCard()
+        }
+        findViewById<View>(R.id.btnCountdownChipSettings).setOnClickListener { CountdownChip.openSystemSettings(this) }
+    }
+
+    /** On, but "Live Updates" turned off for the app in Android's settings: say so, with the way back. */
+    private fun updateCountdownChipCard() {
+        if (!CountdownChip.supported()) return
+        val blocked = CountdownChip.isOn(this) && !CountdownChip.allowedBySystem(this)
+        findViewById<View>(R.id.tvCountdownChipBlocked).isVisible = blocked
+        findViewById<View>(R.id.btnCountdownChipSettings).isVisible = blocked
     }
 
     /**

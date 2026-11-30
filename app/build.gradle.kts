@@ -47,7 +47,9 @@ fun com.android.build.api.dsl.ApplicationBuildType.environment(
 
 android {
     namespace = "com.timeorganizer.usagetracker"
-    compileSdk = 35
+    // 36 for Android 16's promoted notifications (the block countdown's status-bar chip, prompt 32) and the androidx.core
+    // that requests them. targetSdk stays 35: compiling against 36 changes no behaviour on a phone.
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.timeorganizer.usagetracker"
