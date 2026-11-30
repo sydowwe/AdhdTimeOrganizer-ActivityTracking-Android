@@ -3,6 +3,7 @@ package com.timeorganizer.usagetracker.notify
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Notification
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -114,7 +115,11 @@ object Notifications {
     /** Two short taps. */
     private val CHIME_VIBRATION = longArrayOf(0L, 120L, 100L, 120L)
 
-    /** Idempotent: creating an existing channel only updates its name and description. */
+    /**
+     * Idempotent: creating an existing channel only updates its name and description — and, for an app with Do Not Disturb
+     * access, clears a channel's "override Do Not Disturb", which [applyFocusBypass] (the focus mode's start-up run, right
+     * after this) puts back.
+     */
     fun createChannels(context: Context) {
         NotificationManagerCompat.from(context).createNotificationChannelsCompat(
             listOf(
@@ -222,6 +227,52 @@ object Notifications {
                     .build()
             )
         )
+    }
+
+    /**
+     * The channels that get through the app's own focus mode (prompt 30, decision 30-3): every nudge — drift, the start ramp,
+     * the break, the block-end heads-up, the chime, the loop check with its "Phone away" end, the daily limits — and the
+     * server's timer pushes (a pomodoro phase ending). Not the sync warnings, the evening review, the pause or the server's
+     * other kinds: those wait for the block's end like everyone else's.
+     */
+    val FOCUS_BYPASS_CHANNELS: List<String> = listOf(
+        CHANNEL_DRIFT, CHANNEL_START_RAMP, CHANNEL_BREAKS, CHANNEL_BLOCK_END, CHANNEL_TIME_CHIME, CHANNEL_LOOP_CHECK,
+        CHANNEL_PHONE_AWAY, CHANNEL_BUDGET, ServerChannel.TIMERS.id
+    )
+
+    /**
+     * Marks [FOCUS_BYPASS_CHANNELS] to override Do Not Disturb while the focus mode runs ([on]), and takes the mark off
+     * otherwise, so the app's channels behave exactly as before when the feature is off. Android honours the change only from
+     * an app with Do Not Disturb access, and only on a channel whose settings the user hasn't changed by hand
+     * ([focusChannelsNotThrough] counts those). The app still keeps its nudges quiet itself during the user's own Do Not
+     * Disturb (`PhoneSilence`); the server's timer push does not ask, so with the feature on it also rings through a
+     * priority-only Do Not Disturb of the user's own.
+     */
+    fun applyFocusBypass(context: Context, on: Boolean) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        for (id in FOCUS_BYPASS_CHANNELS) {
+            try {
+                val channel = manager.getNotificationChannel(id) ?: continue
+                if (channel.canBypassDnd() == on) continue
+                channel.setBypassDnd(on)
+                manager.createNotificationChannel(channel)
+            } catch (_: Exception) {
+                // Access withdrawn meanwhile: Android keeps the channel as it was.
+            }
+        }
+    }
+
+    /** How many of [FOCUS_BYPASS_CHANNELS] don't get through the mode (their settings changed by hand), for the card. */
+    fun focusChannelsNotThrough(context: Context): Int {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return 0
+        return FOCUS_BYPASS_CHANNELS.count { id ->
+            val channel = try {
+                manager.getNotificationChannel(id)
+            } catch (_: Exception) {
+                null
+            }
+            channel != null && channel.importance != NotificationManager.IMPORTANCE_NONE && !channel.canBypassDnd()
+        }
     }
 
     fun needsRuntimePermission(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU

@@ -39,6 +39,11 @@ import com.timeorganizer.usagetracker.chime.ChimePreferences
 import com.timeorganizer.usagetracker.chime.ChimeSchedule
 import com.timeorganizer.usagetracker.diag.DiagnosticsActivity
 import com.timeorganizer.usagetracker.drift.DriftMonitor
+import android.text.format.DateFormat
+import com.timeorganizer.usagetracker.focus.FocusModeController
+import com.timeorganizer.usagetracker.focus.FocusModeMonitor
+import com.timeorganizer.usagetracker.focus.FocusOff
+import com.timeorganizer.usagetracker.focus.FocusPreferences
 import com.timeorganizer.usagetracker.drift.DriftPreferences
 import com.timeorganizer.usagetracker.ignore.IgnoreStore
 import com.timeorganizer.usagetracker.ignore.IgnoredAppsActivity
@@ -165,6 +170,7 @@ class MainActivity : AppCompatActivity() {
         setUpBreakCard()
         setUpRampCard()
         setUpBlockEndCard()
+        setUpFocusCard()
         setUpDriftCard()
         setUpBudgetCard()
         setUpChimeCard()
@@ -247,6 +253,7 @@ class MainActivity : AppCompatActivity() {
         updateBudgetCard()
         updateChimeCard()
         updateLoopCard()
+        updateFocusCard()
         updateUpdateLine()
         updateTodayTotals()
         checkBackendHealth()
@@ -335,6 +342,74 @@ class MainActivity : AppCompatActivity() {
         setUpBlockChips(findViewById(R.id.chipsBlockEndBlocks), blockEndPrefs.blocks) { blocks ->
             blockEndPrefs.blocks = blocks
             BlockEndMonitor.kick(this)
+        }
+    }
+
+    /**
+     * The focus mode's switch, block filter and grey screen (prompt 30); each change is decided on at once. Turning it on
+     * without Do Not Disturb access goes straight to the system's page for it.
+     */
+    private fun setUpFocusCard() {
+        val focusPrefs = FocusPreferences(this)
+        val switch = findViewById<MaterialSwitch>(R.id.swFocusMode)
+        switch.isChecked = focusPrefs.enabled
+        switch.setOnCheckedChangeListener { _, checked ->
+            focusPrefs.enabled = checked
+            if (checked && !FocusModeController.hasAccess(this)) openFocusAccess()
+            FocusModeMonitor.kick(this)
+            updateFocusCard()
+        }
+        setUpBlockChips(findViewById(R.id.chipsFocusBlocks), focusPrefs.blocks) { blocks ->
+            focusPrefs.blocks = blocks
+            FocusModeMonitor.kick(this)
+        }
+
+        val grey = findViewById<MaterialSwitch>(R.id.swFocusGrey)
+        grey.visibility = if (FocusModeController.supportsGrey) View.VISIBLE else View.GONE
+        grey.isChecked = focusPrefs.grey
+        grey.setOnCheckedChangeListener { _, checked ->
+            focusPrefs.grey = checked
+            FocusModeMonitor.kick(this)
+        }
+
+        findViewById<View>(R.id.btnFocusAllow).setOnClickListener { openFocusAccess() }
+        findViewById<View>(R.id.btnFocusEnd).setOnClickListener {
+            lifecycleScope.launch {
+                FocusModeMonitor.endThisBlock(applicationContext).join()
+                updateFocusCard()
+            }
+        }
+    }
+
+    /** One line saying why the mode isn't running, or until when it is on; the access and End buttons when they apply. */
+    private fun updateFocusCard() {
+        // Back from the system's access page: act on a grant now, not at the next sync.
+        if (FocusPreferences(this).enabled) FocusModeMonitor.kick(this)
+        val status = FocusModeMonitor.status(this)
+        val line = findViewById<TextView>(R.id.tvFocusStatus)
+        val text = when (status.off) {
+            FocusOff.SWITCH, FocusOff.SIGNED_OUT -> null
+            FocusOff.NO_ACCESS -> getString(R.string.focus_card_no_access)
+            FocusOff.RULE_DISABLED -> getString(R.string.focus_card_rule_disabled)
+            null -> listOfNotNull(
+                status.onUntilMs?.let { getString(R.string.focus_card_on_until, DateFormat.getTimeFormat(this).format(Date(it))) }
+                    ?: getString(R.string.focus_card_waiting),
+                status.channelsNotThrough.takeIf { it > 0 }
+                    ?.let { resources.getQuantityString(R.plurals.focus_card_not_through, it, it) }
+            ).joinToString("\n")
+        }
+        line.text = text
+        line.visibility = if (text == null) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.btnFocusAllow).visibility = if (status.off == FocusOff.NO_ACCESS) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.btnFocusEnd).visibility = if (status.onUntilMs != null) View.VISIBLE else View.GONE
+    }
+
+    private fun openFocusAccess() {
+        try {
+            startActivity(FocusModeController.accessIntent())
+        } catch (_: Exception) {
+            // A phone without the page: the app's details instead.
+            PermissionHelper.openAppDetails(this)
         }
     }
 
@@ -686,6 +761,8 @@ class MainActivity : AppCompatActivity() {
         PushNotifier.cancelAll(this)
         TodayWidget.kick(this)
         CountdownBlocks.reset(this)
+        // Signed out, the focus mode goes off and leaves Android's settings (prompt 30).
+        FocusModeMonitor.kick(this)
 
         // Fire-and-forget on GlobalScope so it survives this Activity finishing
         if (savedToken != null && savedRefreshToken != null) {

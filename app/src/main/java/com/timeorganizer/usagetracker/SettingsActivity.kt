@@ -9,6 +9,9 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.timeorganizer.usagetracker.focus.FocusModeController
+import com.timeorganizer.usagetracker.focus.FocusModeMonitor
+import com.timeorganizer.usagetracker.focus.FocusPreferences
 import com.timeorganizer.usagetracker.notify.Notifications
 import com.timeorganizer.usagetracker.util.AppHibernation
 import com.timeorganizer.usagetracker.util.HibernationState
@@ -33,6 +36,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var battery: PermissionCard
     private lateinit var notifications: PermissionCard
     private lateinit var hibernation: PermissionCard
+    private lateinit var focusAccess: PermissionCard
 
     // The backport's page (Android 11) answers through a result; every page is read again on resume anyway.
     private val manageHibernation = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { updateCards() }
@@ -93,7 +97,22 @@ class SettingsActivity : AppCompatActivity() {
             findViewById<View>(R.id.btnOpenOemSettings).setOnClickListener { OemBackgroundSettings.open(this, vendor) }
         }
 
+        focusAccess = PermissionCard(
+            findViewById(R.id.ivFocusAccessCheck), findViewById(R.id.tvFocusAccessStatus),
+            findViewById(R.id.btnAllowFocusAccess), findViewById(R.id.btnManageFocusAccess)
+        )
+        focusAccess.grant.setOnClickListener { openFocusAccess() }
+        focusAccess.manage.setOnClickListener { openFocusAccess() }
+
         findViewById<View>(R.id.btnSettingsDone).setOnClickListener { finish() }
+    }
+
+    private fun openFocusAccess() {
+        try {
+            startActivity(FocusModeController.accessIntent())
+        } catch (_: Exception) {
+            PermissionHelper.openAppDetails(this)
+        }
     }
 
     override fun onResume() {
@@ -114,6 +133,17 @@ class SettingsActivity : AppCompatActivity() {
             Notifications.canPost(this, Notifications.CHANNEL_SYNC_PROBLEMS),
             getString(R.string.notifications_on), getString(R.string.notifications_off)
         )
+        // Prompt 30: only while the focus mode is on; it is in no banner, since nothing else needs it.
+        val focusOn = FocusPreferences(this).enabled
+        findViewById<View>(R.id.cardFocusAccess).visibility = if (focusOn) View.VISIBLE else View.GONE
+        if (focusOn) {
+            focusAccess.show(
+                FocusModeController.hasAccess(this),
+                getString(R.string.focus_access_on), getString(R.string.focus_access_off)
+            )
+            // A grant made on the system's page is acted on at once, not at the next sync.
+            FocusModeMonitor.kick(this)
+        }
         lifecycleScope.launch {
             val state = AppHibernation.state(this@SettingsActivity)
             findViewById<View>(R.id.cardHibernation).visibility = if (state.shown) View.VISIBLE else View.GONE

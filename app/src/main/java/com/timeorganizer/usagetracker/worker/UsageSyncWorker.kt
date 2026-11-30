@@ -9,6 +9,7 @@ import com.timeorganizer.usagetracker.budget.BudgetMonitor
 import com.timeorganizer.usagetracker.capture.CaptureSender
 import com.timeorganizer.usagetracker.chime.ChimeMonitor
 import com.timeorganizer.usagetracker.drift.DriftMonitor
+import com.timeorganizer.usagetracker.focus.FocusModeMonitor
 import com.timeorganizer.usagetracker.loops.LoopMonitor
 import com.timeorganizer.usagetracker.pause.PauseNotifier
 import com.timeorganizer.usagetracker.push.PushRegistrar
@@ -47,6 +48,9 @@ class UsageSyncWorker(
         ChimeMonitor.afterSync(applicationContext)
         // Closes a loop that is over and re-arms the watcher after a reboot. Never throws.
         LoopMonitor.afterSync(applicationContext)
+        // The focus mode (prompt 30): on for a block a missed wake left quiet, off for one that left the plan; before the
+        // nudges, so they find it as it should be. Never throws.
+        FocusModeMonitor.afterSync(applicationContext)
         // Plans the wake before the next block's end and warns about one ending; before the ramp, so a block it names is
         // announced before the ramp looks at it (prompt 33). Never throws.
         BlockEndMonitor.afterSync(applicationContext)

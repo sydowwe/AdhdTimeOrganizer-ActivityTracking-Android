@@ -9,6 +9,7 @@ import com.timeorganizer.usagetracker.diag.Decisions
 import com.timeorganizer.usagetracker.diag.DiagLog
 import com.timeorganizer.usagetracker.diag.DiagSource
 import com.timeorganizer.usagetracker.drift.DriftMonitor
+import com.timeorganizer.usagetracker.focus.FocusModeMonitor
 import com.timeorganizer.usagetracker.loops.LoopPreferences
 import com.timeorganizer.usagetracker.notify.NudgeFamily
 import com.timeorganizer.usagetracker.notify.NudgeGap
@@ -121,6 +122,8 @@ object StartRampMonitor {
                     StartRampActionActivity.ACTION_START -> startInPlanner(blockId)
                     StartRampActionReceiver.ACTION_NOT_THIS_ONE -> {
                         DriftMonitor.quietBlock(app, blockId).join()
+                        // No silence for a block the user isn't doing (prompt 30): the focus mode ends for it.
+                        FocusModeMonitor.endBlock(app, blockId).join()
                         skipInPlanner(blockId)
                     }
                 }

@@ -14,10 +14,13 @@ enum class RampBlocks {
     /** Critical, or a level the user ranked above it. */
     CRITICAL;
 
-    fun admits(block: NowBlock): Boolean = when (this) {
+    fun admits(block: NowBlock): Boolean = admits(block.isOptional, block.isCritical)
+
+    /** The same choice over the two flags alone: the focus mode keeps blocks without their names (prompt 30). */
+    fun admits(isOptional: Boolean, isCritical: Boolean): Boolean = when (this) {
         ALL -> true
-        NOT_OPTIONAL -> !block.isOptional
-        CRITICAL -> block.isCritical
+        NOT_OPTIONAL -> !isOptional
+        CRITICAL -> isCritical
     }
 }
 

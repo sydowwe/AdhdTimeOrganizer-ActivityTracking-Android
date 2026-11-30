@@ -21,6 +21,7 @@ import com.timeorganizer.usagetracker.chime.ChimeMonitor
 import com.timeorganizer.usagetracker.data.api.RetrofitClient
 import com.timeorganizer.usagetracker.data.local.AuthPreferences
 import com.timeorganizer.usagetracker.drift.DriftMonitor
+import com.timeorganizer.usagetracker.focus.FocusModeMonitor
 import com.timeorganizer.usagetracker.loops.LoopMonitor
 import com.timeorganizer.usagetracker.notify.Notifications
 import com.timeorganizer.usagetracker.push.PushRegistrar
@@ -38,6 +39,8 @@ class TimeOrganizerApp : Application() {
         // Firebase by hand, before anything can ask it for a token (prompt 22); nothing at all on a build without its settings.
         PushSetup.init(this)
         Notifications.createChannels(this)
+        // Right after the channels: it puts back their "override Do Not Disturb" while the focus mode runs (prompt 30).
+        FocusModeMonitor.install(this)
         BreakMonitor.install(this)
         ChimeMonitor.install(this)
         LoopMonitor.install(this)

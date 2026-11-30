@@ -538,6 +538,36 @@ Decisions 32-1 to 32-4 in the server repo's `review/androidTrackerPrompts/decisi
 
 ---
 
+## 22. Focus mode during planned blocks — Android's own Do Not Disturb, and the grey screen — built 2026-12-01 (prompt 30), not yet seen on a device
+
+**Why.** The interruptions card (prompt 15) counts how often notifications pulled the user out of a block. The app reads `/now`,
+so it knows when each block runs, and Android lets an app own a "mode" (an automatic Do Not Disturb rule) and switch it. Turning
+one on for each block removes the cause the card measures; on Android 15 the same mode can turn the screen grey, which takes the
+pull out of a feed without blocking anything.
+
+**What was built.** An off-by-default "Focus mode" card on the status screen: the switch, which blocks (the ramp's three choices,
+its own setting, All but Optional), the grey screen (Android 15+), and a line saying until when it is on, or why it isn't. The mode
+follows the plan: on at a block's start whether or not it was started, off at its end or as soon as the block leaves `/now`. It
+lets alarms, media, starred contacts and repeat callers through, and the app's own nudges and the server's timer push. Turning it
+off from the tile ends it for that block. Needs Do Not Disturb access, asked for from the card (and a Settings card while the
+feature is on). Decisions 30-1 to 30-6 in the server repo's `review/androidTrackerPrompts/decisions.md`; see `CLAUDE.md` →
+"Focus mode".
+
+**Not built, still open.**
+- **A bed-time mode** (prompt 41's wind-down): the same controller with a second rule, `TYPE_BEDTIME`, grey screen on. Decide there
+  whether the nudge or the mode does the work.
+- **Dim wallpaper and dark theme** — the two other effects an app may set on Android 15 — as switches beside the grey screen.
+- **Which people get through, from the app.** Starred contacts and repeat callers are fixed; on Android 15+ the user changes it in
+  Settings → Modes, below it only by editing the rule's policy in code.
+- **The user's own priority-only Do Not Disturb during a block** reads as the app's own mode (Android reports one filter for every
+  mode), so the nudges speak through it until the block ends. Android 15's own-state read narrows it only for the app's mode.
+- **The server's timer push rings through the user's own priority-only Do Not Disturb** while the feature is on, since its channel
+  overrides Do Not Disturb and it doesn't ask `PhoneSilence`.
+- **An exact wake.** The mode turns on with an inexact alarm, so in Doze it can come a few minutes into the block.
+- **A block's start offline for a block never heard of.** The kept blocks are `/now`'s current and next only.
+
+---
+
 ## Smaller ideas
 
 - **Diagnostics export — done 2026-11-25 (prompt 24)**, as a screen with a decision log (`CLAUDE.md` → *Diagnostics*).

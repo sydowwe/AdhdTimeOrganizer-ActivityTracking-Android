@@ -35,7 +35,8 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `notify/Notifications.kt` | Channels, the permission check every poster makes, notification ids |
 | `notify/SyncBlockedDecider.kt` | **Pure.** A run's facts + what was shown → post / clear / nothing |
 | `notify/SyncBlockedNotifier.kt` | Runs the decider after every `SyncEngine.run`, builds the notification, keeps its state |
-| `notify/PhoneSilence.kt` | The phone's own reasons for a nudge to keep quiet: a call (or ringing), any Do Not Disturb (every nudge); car mode (`driving`, the drift nudge only) |
+| `notify/PhoneSilence.kt` | The phone's own reasons for a nudge to keep quiet: a call (or ringing), the user's own Do Not Disturb — not the app's focus mode (every nudge); car mode (`driving`, the drift nudge only) |
+| `notify/DndRules.kt` | **Pure.** Whether Do Not Disturb holds the nudges: the user's does, the app's own focus mode doesn't, anything stricter than it is the user's (prompt 30) |
 | `notify/NudgeGap.kt` | Nudges of different kinds keep 10 min apart: when each family last posted (prefs) and **pure** `heldUntil` |
 | `watch/ForegroundTracker.kt`, `watch/WatchReasons.kt` | **Pure.** Events → "came to the front / left" on top of `SessionBuilder`; who asked to watch until when |
 | `watch/ForegroundWatcher.kt` | The API features use: `watch(reason, until)` / `stop(reason)`, listeners, `inFront` |
@@ -67,6 +68,8 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `capture/StopNoteRules.kt` | **Pure.** "Where I stopped" (prompt 33): a typed line → one line of ≤ 200; shown cut at a word to 60; an answer (204 / 400 / 404 `noBlock` / bare 404) → sent / refused for good / wait |
 | `blockend/BlockEndPolicy.kt` | **Pure.** The block-end heads-up (prompt 33): `/now` + the phone's mapped apps + silence → warn 5 min before the end of a block the user is in / hold / leave it to the desk / withdraw; which block the ramp is told about |
 | `blockend/BlockEndMonitor.kt`, `blockend/BlockEndNotifier.kt`, `blockend/BlockEndActionReceiver.kt`, `blockend/BlockEndPreferences.kt` | Runs the policy (its alarm at `end − 5`, a look-again, after each sync, a button), posts the heads-up with OK and the inline "Note where I stopped", announces the next block to the ramp; its switch, block filter and state |
+| `focus/FocusModePolicy.kt` | **Pure.** The focus mode (prompt 30): the blocks (kept for offline) + the filter + the access + what Android says the mode is → on / off / leave it, the user's turn-off ending it for a block, the next wake |
+| `focus/FocusModeController.kt`, `focus/FocusModeMonitor.kt`, `focus/FocusModeReceiver.kt`, `focus/FocusPreferences.kt` | Owns the app's `AutomaticZenRule` (made, set, removed; its policy and grey screen); runs the policy (its alarm, Android's mode / access broadcasts, after each sync, the card, the ramp's Not this one); its switch, filter, grey screen, the mode's id and state |
 | `capture/CaptureActivity.kt`, `capture/CaptureTileService.kt` | The one-field dialog (tile, launcher shortcut) and the share target "Save to Inbox"; the "Capture" Quick Settings tile |
 | `pause/PauseClipper.kt`, `pause/PausePolicy.kt` | **Pure.** Pause tracking (prompt 17): what a pause takes out of a read (sessions clipped, the rest dropped, no cursor moved), the daily limits' sittings without it; where each length ends, the morning, when the notification shows, when a paused phone sends an empty sync |
 | `pause/Pauses.kt`, `pause/PauseNotifier.kt`, `pause/PauseActionReceiver.kt`, `pause/PausePreferences.kt` | The pauses in `outbox.db` (start, Resume, the morning from `/now`); "Tracking paused until …" with **Resume**; the kept morning, the notification's state, the last heartbeat |
@@ -674,6 +677,58 @@ tasks race to write its new schema file. The file is fine once one of them has; 
 - **State** (`block_end` prefs): the settled blocks as `id:end` pairs (forgotten a day after their end), the block on screen and
   its end — no names. An account switch resets it and cancels the alarm.
 - **Not built:** "10 more minutes" (no tracker route extends a block), and see `docs/ideas.md` #19.
+
+### Focus mode (prompt 30, 2026-12-01)
+- **What it is:** Android's own Do Not Disturb, as a mode the app owns (`AutomaticZenRule`, "Focus: planned blocks" in Settings →
+  Modes on Android 15, among the Do Not Disturb schedules below it), on for the length of each planned block. **Off by default**;
+  the status screen's "Focus mode" card has the switch, **which blocks** (the ramp's three choices, its own setting, All but
+  Optional by default), the **grey screen** (Android 15+ only, hidden below; off by default) and one line: "On until 11:30" with
+  **End for this block**, "Off until the next block", or why it can't run. Decisions 30-1 to 30-6 in the server repo.
+- **It follows the plan (`FocusModePolicy`, pure, `FocusModePolicyTest`):** on at a block's start whether or not it was started,
+  or as soon as a late look finds one running; off at its end, and as soon as the block leaves `/now` (completed, cancelled,
+  moved); a block extended in the planner keeps it on to its new end. Overlapping blocks: the one ending last. Without an answer
+  from the server the blocks last heard (current and next, ids and instants only, `focus_mode` prefs) stand in, so an offline
+  phone still goes quiet.
+- **Ending it for one block (decision 30-5):** there is no system notification for a mode to put a button on. Turning the mode off
+  from Android's tile or Modes page while a block runs ends it for that block (`ended-by-user` in the log); the card's **End for
+  this block** does the same, and so does the start ramp's **Not this one** (`FocusModeMonitor.endBlock`, the third place one
+  nudge writes another's state). The next block turns it on again. Android 15 reports the mode's own state
+  (`getAutomaticZenRuleState`); below it only the filter for every mode at once, so "all" means the user turned it off.
+- **What gets through (`FocusModeController.policy`, decision 30-6):** alarms, media, calls from starred contacts and repeat
+  callers; no messages, conversations, reminders, events or system sounds. Silenced notifications don't peek, light, badge, wake
+  the ambient display or show their status-bar icon, but stay in the shade. On Android 15+ the user may change any of it in
+  Settings → Modes, and Android keeps their changes over the app's.
+- **The app's own nudges get through (decision 30-3)** — all seven, the "Phone away" end and the server's timer push
+  (`Notifications.FOCUS_BYPASS_CHANNELS`): `applyFocusBypass` marks those channels "override Do Not Disturb" while the feature runs
+  (switch on, signed in, access) and clears the mark otherwise, and the mode allows priority channels. **Android takes the mark
+  only from an app with Do Not Disturb access, and only on a channel the user hasn't changed by hand**; the card counts the ones
+  that won't get through. `createChannels` at start-up clears the mark again for an app with access, so `FocusModeMonitor.install`
+  runs right after it and puts it back.
+- **`PhoneSilence` tells the app's mode from the user's (`DndRules`, pure, `DndRulesTest`):** priority-only while the app's mode is
+  on reads as the app's own and holds nothing; the user's own Do Not Disturb, or anything stricter than the app's mode (alarms only,
+  total silence), still holds every nudge. **Accepted:** the user's own priority-only Do Not Disturb turned on during a block reads
+  as the app's mode until the block ends. The server's timer push doesn't ask `PhoneSilence`, so with the feature on it also rings
+  through the user's own priority-only Do Not Disturb.
+- **The grey screen (decision 30-4)** is the mode's `ZenDeviceEffects` grayscale, one of the four effects an app may set on Android
+  15 (grayscale, dim wallpaper, dark theme, no ambient display; the rest are the system's). The switch updates the mode in place.
+- **Do Not Disturb access** (`ACCESS_NOTIFICATION_POLICY`, granted by the user on the system's list): turning the switch on without
+  it opens that page; the card says "Needs Do Not Disturb access" with **Allow**, and the settings screen has a card for it while
+  the feature is on (not in the amber banner: nothing else needs it). **Withdrawn access turns the feature off visibly**: Android
+  removes the app's modes with it, the card says so, the log says `no-access`. Turned off in Android's own settings, the card says
+  that instead (`rule-disabled`); the app doesn't override it.
+- **When it runs (`FocusModeMonitor`):** an alarm at the running block's end or the next admitted block's start
+  (`setAndAllowWhileIdle`, inexact: a few minutes late in Doze, never early; `alarm:late-…` in the log), Android's
+  `ACTION_AUTOMATIC_ZEN_RULE_STATUS_CHANGED` (Android 11+) and the access broadcast (`FocusModeReceiver`, not exported), after each
+  sync (**before** the nudges, so they find the mode as it should be), the card (each resume while on), the ramp's Not this one, once
+  per process start. No watcher.
+- **The mode's life:** made on first use (found again by its condition id if the kept id is lost, never made twice), **removed** from
+  Android's settings when the switch goes off or the user signs out, turned off by an account switch (`SyncEngine.onSignedIn`; the
+  switch stays, it is this phone's). The configuration activity is the status screen, which Android 15's Modes page links to.
+  `TYPE_SCHEDULE_CALENDAR`; turning it on by hand is not allowed (only the plan turns it on).
+- **The decision log** (source `focus`): `on`, `off`, `no-access`, `rule-disabled`, `ended-by-user`, `off:switch` / `off:signed-out`
+  (when a mode was removed), the wake's `alarm:…`. Codes only.
+- **Not seen on a device.** Unknown: whether One UI (the S23) and MIUI (the Xiaomi, Android 13: no grey screen there) show and honour
+  an app's mode, whether they keep the channel's "override Do Not Disturb", and how late the wake comes.
 
 ### Daily limits (prompt 13, 2026-10-28)
 - **What it is:** the daily limits the user set on the web (an activity's or a category's, P3-08), said on the phone while one

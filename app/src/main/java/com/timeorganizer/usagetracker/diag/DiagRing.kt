@@ -11,6 +11,7 @@ enum class DiagSource(val wire: String) {
     BREAK("break"),
     RAMP("ramp"),
     BLOCK_END("block-end"),
+    FOCUS("focus"),
     CHIME("chime"),
     LOOP("loop"),
     BUDGET("budget"),
