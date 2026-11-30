@@ -40,6 +40,7 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `watch/ForegroundTracker.kt`, `watch/WatchReasons.kt` | **Pure.** Events → "came to the front / left" on top of `SessionBuilder`; who asked to watch until when |
 | `watch/ForegroundWatcher.kt` | The API features use: `watch(reason, until)` / `stop(reason)`, listeners, `inFront` |
 | `watch/ForegroundWatchService.kt` | The `specialUse` foreground service that polls the usage log while a reason is active |
+| `watch/WatchNotificationText.kt`, `watch/CountdownBlocks.kt` | **Pure** / kept. What the watcher's notification says: the block covering now and its countdown, when to post after a swipe (prompt 32); the blocks it counts down, kept after each sync |
 | `review/EveningReviewDecider.kt`, `review/ReviewText.kt`, `review/RuleOutcome.kt` | **Pure.** When the evening review is due and when the moment is heard again; durations, the app line, the server's instants; a rule-create status → what the screen does |
 | `review/EveningReviewRunner.kt`, `review/EveningReviewNotifier.kt`, `review/ReviewPreferences.kt` | The review after each sync run: hear the moment, ask `unmapped`, post the question; its switch and state |
 | `review/ReviewActivity.kt`, `review/SnoozeState.kt` | The review screen: one card per unmapped app — map to the suggestion, choose an activity, ignore, snooze, skip; **pure** snooze expiry |
@@ -469,11 +470,31 @@ tasks race to write its new schema file. The file is fine once one of them has; 
 - The notification ("Focus watch on until 14:30 · Notices which app is in front so nudges arrive on
   time. Records nothing.") is on the silent "Focus watch" channel. Without `POST_NOTIFICATIONS`, or with the channel
   off, it is hidden but the service still runs. **It is not ongoing** (since 1.2.1, the owner: "a bit annoying"): on
-  Android 13+ a swipe hides it and the service runs on; it is posted again only when its line changes (a new end time),
+  Android 13+ a swipe hides it and the service runs on; it is posted again only when its line changes (a new end time, the next block),
   so a reason with no end (the chime, the loop check) never brings it back. **The channel stays low importance**: on a
   minimum one Android raises a foreground service's notification back to low and adds its own "running in the
   background" notice. Only the user can minimise or turn off the channel; the Time chime and Loop check cards have
   **Hide "Focus watch on"**, which opens its system page.
+- **The block countdown (prompt 32, 2026-12-01, decisions 32).** While a planned block covers now, the same notification says
+  "Thesis · until 11:30" with a countdown to the block's end in its header (`setUsesChronometer` + `setChronometerCountDown`,
+  `setWhen(end)`): the system ticks it, nothing redraws it. No block: the old line. `WatchNotificationText` (pure, tested)
+  decides the line and when to post:
+  - **Only while the watcher runs anyway** (32-1): no notification of its own. In practice the break nudge's reason keeps it
+    up through every block (09-5), unless the break nudge is off, *I'm done for now* was pressed, the server is silent, or
+    Android refused the start (no battery exemption).
+  - **Every block covering now, started or not** (32-2). Overlapping: a started one first, then the one ending first.
+  - **The blocks** are kept by `CountdownBlocks` (prefs + a flow the service follows), refreshed after every sync from
+    `NowClient`'s answer: the blocks covering now and the next, none while `/now` is silent. Offline the last ones stand;
+    cleared on sign-out and an account switch. The widget's copy can't be reused: it is kept only while a widget is placed.
+  - **Looks again** when the reasons or the kept blocks change, at a block's start or end, and on screen-on (a `delay` runs
+    late in deep sleep; without the screen-on look a countdown could sit past zero on the lock screen).
+  - **A swipe** (32-4): a changed line updates a notification still in the shade, silently. One swiped away stays gone for
+    the rest of that block, even when it is extended or renamed in the planner; the next block brings it back. "Still in the
+    shade" is `NotificationManager.activeNotifications`. Only a line that could be posted counts as shown.
+  - **The lock screen** (32-3, as 33-3): `VISIBILITY_PRIVATE`, so Android's "sensitive content" setting decides whether the name
+    shows; where it hides it, a public version "Planned block · until 11:30" keeps the countdown.
+  - **Not seen on a device**: the chronometer, the swipe check, and whether a low-importance silent notification shows on the
+    lock screen at all (some phones hide silent ones there; changing that would mean a new channel id).
 
 ### `/now` — what every nudge asks first
 - **`GET tracker/android/now`** is the server's view of right now: `silentReason` (an away day, quiet hours, absent — any

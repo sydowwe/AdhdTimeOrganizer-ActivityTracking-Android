@@ -17,6 +17,7 @@ import com.timeorganizer.usagetracker.review.EveningReviewRunner
 import com.timeorganizer.usagetracker.sync.SyncEngine
 import com.timeorganizer.usagetracker.today.TodayWidget
 import com.timeorganizer.usagetracker.update.UpdateChecker
+import com.timeorganizer.usagetracker.watch.CountdownBlocks
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -57,6 +58,9 @@ class UsageSyncWorker(
         BudgetMonitor.afterSync(applicationContext)
         // Release builds: once a day, is a newer production build published? One notification per version. Never throws.
         UpdateChecker.afterSync(applicationContext)
+        // The blocks the watcher's notification counts down (prompt 32), from the `/now` answer the monitors just read. Never
+        // throws.
+        CountdownBlocks.afterSync(applicationContext)
         // The home-screen widget, last: today's total as this run read it, and the block from `/now`. Never throws.
         TodayWidget.afterSync(applicationContext)
         Result.success()

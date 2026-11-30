@@ -515,6 +515,29 @@ that named it. Decisions 29-1 to 29-6 in the server repo's `review/androidTracke
 
 ---
 
+## 21. Block countdown — "Thesis · until 11:30", ticking down — built 2026-12-01 (prompt 32), not yet seen on a device
+
+**Why.** Time blindness: 40 minutes into a block, "how long have I got?" meant opening the planner. The phone is picked up
+mid-block anyway; a countdown in the shade and on the lock screen makes the remaining time visible at the moment attention slips.
+
+**What was built.** The foreground watcher's notification, already up during most blocks (decision 09-5), says the block covering
+now and counts down to its end with the system's chronometer, so nothing redraws it. Every block, started or not; the started
+one, else the one ending first, when they overlap. A swiped countdown stays gone for that block; the next one brings it back. The
+lock screen follows Android's "sensitive content" setting, with a neutral "Planned block" version where names are hidden.
+Decisions 32-1 to 32-4 in the server repo's `review/androidTrackerPrompts/decisions.md`; see `CLAUDE.md` → "Foreground watcher".
+
+**Not built, still open.**
+- **Android 16's Live Updates** (a promoted ongoing notification, a status-bar chip with the time left): needs `compileSdk 36`.
+  The countdown is the obvious first user of it.
+- **A countdown when the watcher isn't running** (break nudge off, *I'm done for now*, no battery exemption). Its own ongoing
+  notification would cover it, at the cost of one more permanent line in the shade (rejected for now, 32-1).
+- **The lock screen at all.** The "Focus watch" channel is low importance and silent; some phones hide silent notifications on
+  the lock screen. If the device pass finds it hidden, the fix is a new channel id with default importance and no sound.
+- **The block's end when offline.** A block extended in the planner while the phone is offline counts down to the old end, then
+  reads as no block, until the next sync.
+
+---
+
 ## Smaller ideas
 
 - **Diagnostics export — done 2026-11-25 (prompt 24)**, as a screen with a decision log (`CLAUDE.md` → *Diagnostics*).

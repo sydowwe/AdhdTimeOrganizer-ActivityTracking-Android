@@ -24,6 +24,7 @@ import com.timeorganizer.usagetracker.push.PushNotifier
 import com.timeorganizer.usagetracker.push.PushRegistrar
 import com.timeorganizer.usagetracker.ramp.StartRampMonitor
 import com.timeorganizer.usagetracker.today.TodayWidget
+import com.timeorganizer.usagetracker.watch.CountdownBlocks
 import com.timeorganizer.usagetracker.ignore.IgnoreStore
 import com.timeorganizer.usagetracker.ignore.IgnoreSync
 import com.timeorganizer.usagetracker.ignore.OutboxPurge
@@ -432,6 +433,7 @@ class SyncEngine(context: Context) {
                 BudgetMonitor.reset(context)
                 NudgeLog.reset(context)
                 TodayWidget.reset(context)
+                CountdownBlocks.reset(context)
                 CaptureSender.reset(context)
                 PushNotifier.cancelAll(context)
             }

@@ -28,7 +28,11 @@ _Last updated: 2026-11-24._
   desktop prompt 27's route and its migration (`StopNote` on the planner task), or notes wait (bare 404) and `lastStopNote` is
   absent. On the device: the alarm at `end − 5`, the inline reply on both phones (MIUI's shade too), the desk hand-off, and the
   ramp waiting 3 min after a heads-up.
-- 641 tests pass; `lintDebug` exits 0.
+- **Prompt 32 is built on top of that** (2026-12-01, unreleased, not installed): the watcher's notification says the block
+  covering now and counts down to its end (`CLAUDE.md` → *Foreground watcher*). On the device: the chronometer ticking in the
+  shade and on the lock screen (whether a silent low-importance notification shows there at all), a swipe keeping it gone
+  until the next block, and the neutral version with "hide sensitive content" on.
+- 689 tests pass (2026-12-01, prompt 32); `lintDebug` exits 0.
 - **1.8.0 (code 12), tag `v1.8.0`, is published on the test server** (prompt 28, decision 28-k): `test-release -Publish`
   uploaded it 2026-11-25, SHA-256 `cb120e94…c39711`. It carries prompt 20 and the debug update check. The web app's
   public `/android` page offers it once the test site's deploy carries it (it didn't yet when checked); the direct

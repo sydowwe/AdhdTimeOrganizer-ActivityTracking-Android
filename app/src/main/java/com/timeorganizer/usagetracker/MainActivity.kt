@@ -69,6 +69,7 @@ import com.timeorganizer.usagetracker.today.TodayWidget
 import com.timeorganizer.usagetracker.today.TotalsCompareActivity
 import com.timeorganizer.usagetracker.today.TotalsReader
 import com.timeorganizer.usagetracker.update.UpdateChecker
+import com.timeorganizer.usagetracker.watch.CountdownBlocks
 import com.timeorganizer.usagetracker.util.AppHibernation
 import com.timeorganizer.usagetracker.util.Constants
 import com.timeorganizer.usagetracker.util.HibernationState
@@ -684,6 +685,7 @@ class MainActivity : AppCompatActivity() {
         authPrefs.clearTokens(SignOutReason.USER)
         PushNotifier.cancelAll(this)
         TodayWidget.kick(this)
+        CountdownBlocks.reset(this)
 
         // Fire-and-forget on GlobalScope so it survives this Activity finishing
         if (savedToken != null && savedRefreshToken != null) {

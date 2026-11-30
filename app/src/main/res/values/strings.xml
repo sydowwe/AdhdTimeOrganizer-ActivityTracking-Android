@@ -69,6 +69,10 @@
     <string name="watch_notification_title">Focus watch on</string>
     <string name="watch_notification_title_until">Focus watch on until %1$s</string>
     <string name="watch_notification_text">Notices which app is in front so nudges arrive on time. Records nothing.</string>
+    <!-- While a planned block covers now (prompt 32): "Thesis · until 11:30", the system's countdown ticking beside it. -->
+    <string name="watch_notification_block_title">%1$s · until %2$s</string>
+    <!-- A block with no name, and the lock screen's version where Android hides notification content. -->
+    <string name="watch_notification_block_unnamed">Planned block</string>
 
     <!-- Sync blocked notification -->
     <string name="notify_no_usage_access_title">Usage access is off</string>

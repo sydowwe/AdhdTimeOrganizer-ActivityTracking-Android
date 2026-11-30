@@ -1,6 +1,7 @@
 package com.timeorganizer.usagetracker.watch
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
@@ -27,6 +28,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.Date
@@ -48,6 +50,13 @@ class ForegroundWatchService : Service() {
     private val screenOn = MutableStateFlow(true)
     private var watching = false
 
+    /**
+     * The line last posted, across changes of the reasons and blocks, not per change: a moved end of one reason that leaves
+     * the line as it was must not post it again — that would bring back a notification the user swiped away.
+     */
+    @Volatile
+    private var shownLine: WatchLine? = null
+
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             screenOn.value = intent.action != Intent.ACTION_SCREEN_OFF
@@ -59,8 +68,9 @@ class ForegroundWatchService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val now = System.currentTimeMillis()
         val reasons = ForegroundWatcher.reasonsFlow(this).value
+        val line = reasons.endsAtMs(now)?.let { WatchNotificationText.line(CountdownBlocks.flow(this).value, it, now) }
         // startForeground first, always: a service started this way that stops without it crashes the app.
-        if (!goForeground(reasons.endsAtMs(now)) || !reasons.isActive(now)) {
+        if (!goForeground(line) || !reasons.isActive(now)) {
             finish()
             return START_NOT_STICKY
         }
@@ -94,27 +104,46 @@ class ForegroundWatchService : Service() {
         scope.launch { poll() }
     }
 
-    /** Keeps the notification's end time current and stops once the last reason has ended or been stopped. */
+    /**
+     * Keeps the notification's line current — the block covering now and its countdown (prompt 32), else the watch's end — and
+     * stops once the last reason has ended or been stopped. Looks again when the reasons or the kept blocks change (each sync),
+     * at a reason's end or a block's start or end, and when the screen comes on.
+     */
     private suspend fun followReasons() {
-        // Across changes of the reasons, not per change: a moved end of one reason that leaves the shown line as it was
-        // must not post it again — that would bring back a notification the user swiped away.
-        var shownEndMs: Long? = null
-        ForegroundWatcher.reasonsFlow(this).collectLatest { reasons ->
-            while (true) {
-                val now = System.currentTimeMillis()
-                val endsAtMs = reasons.endsAtMs(now)
-                if (endsAtMs == null) {
-                    finish()
-                    return@collectLatest
+        combine(ForegroundWatcher.reasonsFlow(this), CountdownBlocks.flow(this), screenOn) { reasons, blocks, _ -> reasons to blocks }
+            .collectLatest { (reasons, blocks) ->
+                while (true) {
+                    val now = System.currentTimeMillis()
+                    val endsAtMs = reasons.endsAtMs(now)
+                    if (endsAtMs == null) {
+                        finish()
+                        return@collectLatest
+                    }
+                    show(WatchNotificationText.line(blocks, endsAtMs, now))
+                    // In deep sleep this may run late; the screen is off then, and turning it on looks again, so a countdown
+                    // never sits past zero on the lock screen.
+                    val next = listOfNotNull(reasons.nextEndMs(now), WatchNotificationText.nextChangeMs(blocks, now)).min()
+                    delay(next - now)
                 }
-                if (endsAtMs != shownEndMs) {
-                    Notifications.post(this, Notifications.ID_FOREGROUND_WATCH, notification(endsAtMs))
-                    shownEndMs = endsAtMs
-                }
-                // In deep sleep this may run late; the screen is off then, so nothing is polled meanwhile.
-                delay(reasons.nextEndMs(now)!! - now)
             }
-        }
+    }
+
+    /**
+     * Posts [line] if [WatchNotificationText.shouldPost] says so. Only lines that could be posted count as shown, so one the
+     * channel or the permission held back is posted once they allow it.
+     */
+    private fun show(line: WatchLine) {
+        if (!WatchNotificationText.shouldPost(shownLine, line, stillShowing())) return
+        if (!Notifications.canPost(this, Notifications.CHANNEL_FOREGROUND_WATCH)) return
+        Notifications.post(this, Notifications.ID_FOREGROUND_WATCH, notification(line))
+        shownLine = line
+    }
+
+    /** Whether the notification is still in the shade; `false` once the user swiped it away. */
+    private fun stillShowing(): Boolean = try {
+        getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == Notifications.ID_FOREGROUND_WATCH }
+    } catch (_: Exception) {
+        false
     }
 
     private suspend fun poll() {
@@ -165,13 +194,14 @@ class ForegroundWatchService : Service() {
         ForegroundWatcher.dispatch(changes)
     }
 
-    private fun goForeground(endsAtMs: Long?): Boolean = try {
-        val notification = notification(endsAtMs)
+    private fun goForeground(line: WatchLine?): Boolean = try {
+        val notification = notification(line)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(Notifications.ID_FOREGROUND_WATCH, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
             startForeground(Notifications.ID_FOREGROUND_WATCH, notification)
         }
+        if (line != null && Notifications.canPost(this, Notifications.CHANNEL_FOREGROUND_WATCH)) shownLine = line
         true
     } catch (_: IllegalStateException) {
         // A sticky restart from the background that Android no longer allows.
@@ -185,24 +215,46 @@ class ForegroundWatchService : Service() {
         stopSelf()
     }
 
-    private fun notification(endsAtMs: Long?): Notification {
-        val title = endsAtMs?.takeIf { it != ForegroundWatcher.INDEFINITELY }
-            ?.let { getString(R.string.watch_notification_title_until, DateFormat.getTimeFormat(this).format(Date(it))) }
-            ?: getString(R.string.watch_notification_title)
-        val open = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    /** `null` only on a start with no reason left, which [finish]es at once; it reads "Focus watch on". */
+    private fun notification(line: WatchLine?): Notification = when (line) {
+        is WatchLine.Block -> {
+            val until = time(line.endMs)
+            val unnamed = getString(R.string.watch_notification_block_unnamed)
+            builder(getString(R.string.watch_notification_block_title, line.name ?: unnamed, until))
+                .countdownTo(line.endMs)
+                // The block's name is the user's own. Decision 32-3, as 33-3: Android's "sensitive content" setting decides
+                // whether the lock screen shows it; where it hides it, the countdown still shows, under a neutral title.
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(builder(getString(R.string.watch_notification_block_title, unnamed, until)).countdownTo(line.endMs).build())
+                .build()
+        }
+        is WatchLine.Watch -> builder(
+            if (line.untilMs == ForegroundWatcher.INDEFINITELY) getString(R.string.watch_notification_title)
+            else getString(R.string.watch_notification_title_until, time(line.untilMs))
+        ).build()
+        null -> builder(getString(R.string.watch_notification_title)).build()
+    }
 
+    private fun builder(title: String): NotificationCompat.Builder {
+        val open = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         return NotificationCompat.Builder(this, Notifications.CHANNEL_FOREGROUND_WATCH)
             .setSmallIcon(R.drawable.ic_stat_focus_watch)
             .setContentTitle(title)
             .setContentText(getString(R.string.watch_notification_text))
             // Not ongoing: since Android 13 a swipe hides it and the service runs on. It comes back only when its line
-            // changes (a new end time), never for a reason watching with no end (the chime, the loop check).
+            // changes (WatchNotificationText.shouldPost): a new end time or the next block, never the same block again.
             .setSilent(true)
+            .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-            .build()
     }
+
+    /** The system ticks it down in the header ("23:12"); nothing here redraws it. */
+    private fun NotificationCompat.Builder.countdownTo(endMs: Long): NotificationCompat.Builder =
+        setWhen(endMs).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
+
+    private fun time(ms: Long): String = DateFormat.getTimeFormat(this).format(Date(ms))
 
     private companion object {
         /** Up to ~6 s to notice a switch, chosen 2026-10-19. See CLAUDE.md for the battery estimate. */
