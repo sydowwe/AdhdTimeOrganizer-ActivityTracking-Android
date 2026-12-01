@@ -1,8 +1,8 @@
 package com.timeorganizer.usagetracker.data.api.dto
 
 /**
- * [pickups] and [loops] since prompt 14, [interruptions] and [derailments] since 15, [nudges] since 29. A server from before
- * ignores them; the phone sends them in requests of their own (empty [sessions]), after the sessions, so an older server's
+ * [pickups] and [loops] since prompt 14, [interruptions] and [derailments] since 15, [nudges] since 29, [charges] since 37. A
+ * server from before ignores them; the phone sends them in requests of their own (empty [sessions]), after the sessions, so an older server's
  * refusal of either could never cost the other.
  */
 data class AndroidSyncRequest(
@@ -13,7 +13,13 @@ data class AndroidSyncRequest(
     val loops: List<AndroidPickupLoopDto> = emptyList(),
     val interruptions: List<AndroidInterruptionDto> = emptyList(),
     val derailments: List<AndroidDerailmentDto> = emptyList(),
-    val nudges: List<AndroidNudgeDto> = emptyList()
+    val nudges: List<AndroidNudgeDto> = emptyList(),
+    val charges: List<AndroidChargeDto> = emptyList()
+)
+
+/** A charge that lasted its minimum (prompt 37): only when the phone was plugged in. */
+data class AndroidChargeDto(
+    val startUtc: String
 )
 
 /**

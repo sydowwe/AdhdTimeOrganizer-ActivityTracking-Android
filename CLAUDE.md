@@ -63,6 +63,8 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `budget/BudgetMonitor.kt`, `budget/BudgetNotifier.kt`, `budget/BudgetPreferences.kt` | Runs the tracker (a budgeted app to the front, the next crossing, after each sync), claims each stage before posting it, sends claims made offline before the next sync, keeps the watcher on while a limit is unreached; the switch, the figures, the settled stages, the unsent claims |
 | `nudge/NudgeOutcome.kt`, `nudge/NudgeRows.kt` | **Pure.** Nudge outcomes (prompt 29): the kinds, answers and results with their wire names; drift / chime "left" over each kind's own gap, a limit's minutes to midnight, a loop's unlocks after, the ramp's started / skipped / neither; when a row is a repeat, ready, or let go |
 | `nudge/NudgeLog.kt`, `nudge/NudgeStore.kt` | Where every nudge records its post, answer and take-down (never throws), and the sync settles what followed before it sends; the rows in `nudges.db` |
+| `charge/ChargeLog.kt` | **Pure.** The phone on the charger (prompt 37): a charge's start, its 30-min minimum, the 1-h gap, the pause, what is sent and kept |
+| `charge/ChargeMonitor.kt` | Its Android side: the battery's sticky `EXTRA_PLUGGED` at each sync, the charging-constrained `ChargeWorker` armed off the charger, the state in `charges` prefs |
 | `capture/CaptureRules.kt` | **Pure.** Quick capture: a typed line or a share → the thought (title + link for a browser share, cut to the server's limit); an answer's status → sent / refused / wait / auth |
 | `capture/CaptureStore.kt`, `capture/CaptureSender.kt` | The queue (`capture.db`, captures and stop notes) and its sender: stored first, sent by a network-bound job and after every sync; a row leaves only when the server has it |
 | `capture/StopNoteRules.kt` | **Pure.** "Where I stopped" (prompt 33): a typed line → one line of ≤ 200; shown cut at a word to 60; an answer (204 / 400 / 404 `noBlock` / bare 404) → sent / refused for good / wait |
@@ -300,6 +302,10 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   `nudgesStored`. A server that didn't acknowledge the notifications isn't sent these. A row goes once, when its answer and
   outcome are both known (`NudgeRows.ready`); repeats are the server's `(user, source, device, kind, posted)`, skipped and
   counted as stored. The apps an outcome was read over (`countedPackages`) never leave the phone.
+- **Charges ride the sync too (prompt 37)**: `charges: [{startUtc}]`, **in requests of their own after the nudges group** (up
+  to `SyncLimits.MAX_CHARGES_PER_REQUEST`; the server takes 500), acknowledged by `chargesStored`. A server that didn't
+  acknowledge the nudges isn't sent these. A charge goes once it lasted 30 min; repeats are the server's
+  `(user, device, start)`, skipped and counted as stored. See *Parked at night*.
 - **The sync, rules, ignore, mapping, `/now`, capture, budget and "Phone away" card answers** (`activities`, `activityCreated`, `problem`, `distraction`,
   `appCategoryLink`, `now`, `captured`, `budgets`, `budgetClaimed`, `instead`), **and the requests the phone writes** (`syncRequest`, `ignoreRequest`,
   `startBlockRequest`, `skipBlockRequest`, `captureRequest`, `budgetClaimRequest`, `insteadRequest`, which `WireSampleTest` must write exactly), **are pinned by `app/src/test/resources/AndroidTrackerWire.samples.json`**, a
@@ -834,6 +840,28 @@ tasks race to write its new schema file. The file is fine once one of them has; 
 - **Names on a row** (decision 29-2): the package in front at the post for drift and the chime, the planner task for the
   ramp, the heads-up and drift, the budget id for a limit. The web's "Nudges" card shows plain counts, never a rate (29-5).
 - An account switch clears the rows (`NudgeLog.reset`, in `SyncEngine`'s reset list).
+
+### Parked at night (prompt 37, 2026-12-01)
+- **What for:** "Parked 23:10 · 2 checks after" on the web's nights, the good habit "in use until 01:12" can't show. The
+  phone sends only when it was plugged in; the server picks each night's (the first from bed time − 1 h to the wake-up,
+  decision 37-3) and counts the unlocks after. Nothing on the phone shows it.
+- **No receiver, no service, no permission.** `ACTION_POWER_CONNECTED` no longer reaches a manifest receiver (API 26); a
+  runtime one lives only while the watcher does; the usage log has no charging event. Instead `ChargeMonitor`:
+  - reads the sticky `ACTION_BATTERY_CHANGED` at every sync (`beforeSend`, before the send) — free, and every 15 min while
+    on the charger, which keeps the phone out of Doze;
+  - arms a one-shot WorkManager job constrained to **charging** (`ChargeWorker`, unique `charge_plug_in`, `KEEP`) whenever a
+    look finds the phone off the charger (and at the app's start); its run is the plug-in. Never armed while plugged in, or it
+    would run at once.
+- **Plugged in, not charging** (`EXTRA_PLUGGED != 0`: cable, wireless, dock): a battery held at 80 % by a protection mode is
+  still parked. The job may not run then (Android may not call it charging): the sync's sample is the fallback.
+- **Rules in `ChargeLog`:** the start is the first look that found it plugged in and never moves; a charge is queued once a
+  later look sees it lasted 30 min (a top-up never leaves the phone); a silence over an hour between looks ends it at its
+  last look and starts a new, inexact one; no charge starts during a pause (prompt 17); sent rows kept 7 days, unsent 30.
+- **On the wire** as the fifth extras group after the nudges (`charges: [{startUtc}]`, acknowledged by `chargesStored`; a
+  server that didn't acknowledge the nudges isn't sent these).
+- **Not measured on a device** (decision 37-1): how soon the job runs after a plug-in, on a wireless charger, at a protection
+  pause. The decision log (`charge` source) says `start:job` or `start:sample` for each charge; that is the device check.
+- An account switch clears the state (`ChargeMonitor.reset`).
 
 ### Time chime (prompt 11, 2026-10-27)
 - **What it is:** while you stay in the chosen apps, a short buzz and a heads-up that clears itself after 6 s — *"15 m on

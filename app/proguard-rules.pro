@@ -8,6 +8,9 @@
 -keep enum com.timeorganizer.usagetracker.ignore.IgnoreOpKind { *; }
 -keep class com.timeorganizer.usagetracker.today.KeptBlock { *; }
 -keep class com.timeorganizer.usagetracker.watch.CountdownBlock { *; }
+-keep class com.timeorganizer.usagetracker.charge.ChargeMonitor$Stored { *; }
+-keep class com.timeorganizer.usagetracker.charge.OpenCharge { *; }
+-keep class com.timeorganizer.usagetracker.charge.ChargeEntry { *; }
 -keep class com.timeorganizer.usagetracker.budget.BudgetFacts { *; }
 -keep class com.timeorganizer.usagetracker.budget.PhoneBudget { *; }
 

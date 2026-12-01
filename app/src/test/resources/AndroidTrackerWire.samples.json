@@ -14,6 +14,8 @@
     "derailmentsDropped": 0,
     "nudgesStored": 2,
     "nudgesDropped": 0,
+    "chargesStored": 1,
+    "chargesDropped": 0,
     "syncedUpToUtc": "2026-10-23T08:15:00.0000000Z"
   },
   "rules": [
@@ -92,6 +94,9 @@
     "nudges": [
       { "kind": "Drift", "postedUtc": "2026-10-23T07:45:00.000Z", "repeat": false, "answer": "BackToIt", "answeredUtc": "2026-10-23T07:45:40.000Z", "outcome": "Left", "packageName": "com.reddit.frontpage", "plannerTaskId": 7 },
       { "kind": "DailyLimit", "postedUtc": "2026-10-22T19:10:00.000Z", "repeat": false, "answer": "None", "outcome": "Minutes", "outcomeValue": 25, "budgetId": 5 }
+    ],
+    "charges": [
+      { "startUtc": "2026-10-22T21:12:00.000Z" }
     ]
   },
   "ignoreRequest": { "appLabel": "Instagram", "appCategory": "Social" },

@@ -6,6 +6,7 @@ import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
 import com.timeorganizer.usagetracker.data.api.dto.AndroidRuleTarget
 import com.timeorganizer.usagetracker.data.api.dto.AndroidSessionDto
+import com.timeorganizer.usagetracker.charge.ChargeEntry
 import com.timeorganizer.usagetracker.data.api.dto.AndroidSyncRequest
 import com.timeorganizer.usagetracker.data.api.dto.AndroidSyncResponse
 import com.timeorganizer.usagetracker.data.api.dto.AndroidTrackerRuleDto
@@ -98,6 +99,9 @@ class WireSampleTest {
         // Prompt 29's: a renamed counter reads as null, and every nudge would be sent again forever.
         assertEquals(2, sync.nudgesStored)
         assertEquals(0, sync.nudgesDropped)
+        // Prompt 37's, likewise for the charges.
+        assertEquals(1, sync.chargesStored)
+        assertEquals(0, sync.chargesDropped)
     }
 
     @Test
@@ -252,7 +256,9 @@ class WireSampleTest {
                         outcome = NudgeResult.MINUTES.name, outcomeValue = 25, budgetId = 5, countedPackages = "com.reddit.frontpage"
                     )
                 )
-            )
+            ),
+            // Prompt 37: a charge as `ChargeMonitor` keeps it, once it lasted its minimum.
+            charges = listOf(SyncWire.charge(ChargeEntry(startMs = at("2026-10-22T21:12:00Z"))))
         )
 
         assertEquals(samples["syncRequest"], gson.toJsonTree(sync))

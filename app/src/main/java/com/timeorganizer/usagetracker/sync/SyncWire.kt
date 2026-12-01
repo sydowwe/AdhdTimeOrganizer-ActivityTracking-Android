@@ -1,5 +1,7 @@
 package com.timeorganizer.usagetracker.sync
 
+import com.timeorganizer.usagetracker.charge.ChargeEntry
+import com.timeorganizer.usagetracker.data.api.dto.AndroidChargeDto
 import com.timeorganizer.usagetracker.data.api.dto.AndroidDerailmentDto
 import com.timeorganizer.usagetracker.data.api.dto.AndroidInterruptionDto
 import com.timeorganizer.usagetracker.data.api.dto.AndroidNudgeDto
@@ -23,7 +25,8 @@ import java.time.format.DateTimeFormatter
 
 /**
  * One thing the sync sends after the sessions: a pickup from the outbox or a loop from `loops.db` (prompt 14), an
- * interruption or a derailment from the outbox (prompt 15), a nudge from `nudges.db` (prompt 29).
+ * interruption or a derailment from the outbox (prompt 15), a nudge from `nudges.db` (prompt 29), a charge from
+ * `ChargeMonitor` (prompt 37).
  */
 sealed interface SyncExtra {
     data class Pickup(val row: PendingPickupEntity) : SyncExtra
@@ -31,6 +34,7 @@ sealed interface SyncExtra {
     data class Interruption(val row: PendingInterruptionEntity) : SyncExtra
     data class Derailment(val row: PendingDerailmentEntity) : SyncExtra
     data class Nudge(val row: NudgeEntity) : SyncExtra
+    data class Charge(val row: ChargeEntry) : SyncExtra
 }
 
 /**
@@ -84,6 +88,9 @@ object SyncWire {
         )
     }
 
+    /** Prompt 37: only the start; the server decides which night it parked. */
+    fun charge(row: ChargeEntry) = AndroidChargeDto(instant(row.startMs))
+
     /** A request of extras only: no sessions, so an older server answers it like an empty sync. */
     fun extrasRequest(batch: List<SyncExtra>, deviceId: String, nowMs: Long) = AndroidSyncRequest(
         sessions = emptyList(),
@@ -93,7 +100,8 @@ object SyncWire {
         loops = batch.filterIsInstance<SyncExtra.Loop>().mapNotNull { loop(it.row) },
         interruptions = batch.filterIsInstance<SyncExtra.Interruption>().map { interruption(it.row) },
         derailments = batch.filterIsInstance<SyncExtra.Derailment>().mapNotNull { derailment(it.row) },
-        nudges = batch.filterIsInstance<SyncExtra.Nudge>().mapNotNull { nudge(it.row) }
+        nudges = batch.filterIsInstance<SyncExtra.Nudge>().mapNotNull { nudge(it.row) },
+        charges = batch.filterIsInstance<SyncExtra.Charge>().map { charge(it.row) }
     )
 
     /**
@@ -110,6 +118,7 @@ object SyncWire {
                 is SyncExtra.Interruption -> body.interruptionsStored != null
                 is SyncExtra.Derailment -> body.derailmentsStored != null
                 is SyncExtra.Nudge -> body.nudgesStored != null
+                is SyncExtra.Charge -> body.chargesStored != null
             }
         }
     }

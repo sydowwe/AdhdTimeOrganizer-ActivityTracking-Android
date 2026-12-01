@@ -1,5 +1,6 @@
 package com.timeorganizer.usagetracker.sync
 
+import com.timeorganizer.usagetracker.charge.ChargeEntry
 import com.timeorganizer.usagetracker.data.api.dto.AndroidSyncResponse
 import com.timeorganizer.usagetracker.data.local.outbox.PendingDerailmentEntity
 import com.timeorganizer.usagetracker.data.local.outbox.PendingInterruptionEntity
@@ -112,6 +113,19 @@ class SyncWireTest {
         val from15 = answer(1, 1).copy(interruptionsStored = 0, derailmentsStored = 0)
         assertFalse(SyncWire.acknowledged(from15, listOf(nudge)))
         assertTrue(SyncWire.acknowledged(from15.copy(nudgesStored = 0), listOf(nudge)))
+    }
+
+    @Test
+    fun aServerBefore37_doesNotAcknowledgeCharges_andAChargeIsItsStart() {
+        val charge = SyncExtra.Charge(ChargeEntry(startMs = 90_000))
+        val from29 = answer(1, 1).copy(interruptionsStored = 0, derailmentsStored = 0, nudgesStored = 0)
+
+        assertFalse(SyncWire.acknowledged(from29, listOf(charge)))
+        assertTrue(SyncWire.acknowledged(from29.copy(chargesStored = 0), listOf(charge)))
+        assertEquals(
+            "1970-01-01T00:01:30.000Z",
+            SyncWire.extrasRequest(listOf(charge), "pixel-8", 0).charges.single().startUtc
+        )
     }
 
     @Test

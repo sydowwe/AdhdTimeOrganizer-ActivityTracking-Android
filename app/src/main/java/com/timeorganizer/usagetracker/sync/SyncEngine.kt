@@ -7,6 +7,7 @@ import com.timeorganizer.usagetracker.focus.FocusModeMonitor
 import com.timeorganizer.usagetracker.breaks.BreakMonitor
 import com.timeorganizer.usagetracker.budget.BudgetMonitor
 import com.timeorganizer.usagetracker.capture.CaptureSender
+import com.timeorganizer.usagetracker.charge.ChargeMonitor
 import com.timeorganizer.usagetracker.chime.ChimeMonitor
 import com.timeorganizer.usagetracker.data.api.RetrofitClient
 import com.timeorganizer.usagetracker.data.api.dto.AndroidSessionDto
@@ -85,6 +86,8 @@ class SyncEngine(context: Context) {
         dropIgnoredFromOutbox(nowMs)
         // Prompt 29: what followed each nudge, settled before the send so a row finished now goes in this run.
         NudgeLog.settle(appContext, nowMs)
+        // Prompt 37: a look at the battery, so a charge that just lasted its minimum goes in this run.
+        ChargeMonitor.beforeSend(appContext, nowMs)
 
         rememberAccount()
         var sent = SyncCounts()
@@ -230,7 +233,8 @@ class SyncEngine(context: Context) {
     /**
      * Prompt 14: the pickups and the loop check's loops, once every session is sent, in requests of their own; then (prompt
      * 15) the interruptions and derailments, in requests of their own again, so a server from 14 — which acknowledges the
-     * first group and not the second — keeps taking pickups; then (prompt 29) the nudges, the same way. A row leaves the "unsent" queue only when the answer
+     * first group and not the second — keeps taking pickups; then (prompt 29) the nudges and (prompt 37) the charges, the same
+     * way. A row leaves the "unsent" queue only when the answer
      * acknowledges it (`SyncWire.acknowledged`); a server that answers 200 without isn't sent the rest of that group, and
      * the rows wait for an updated server (30 days at most, like the outbox). A batch refused down to one row drops that row,
      * as for sessions.
@@ -262,6 +266,14 @@ class SyncEngine(context: Context) {
             nudgeDao.ready(PAGE_SIZE).map { SyncExtra.Nudge(it) }
         }
         if (nudges.stoppedBy != null) return SendOutcome(counts, rejected, nudges.stoppedBy, true)
+        // A server that ignored the nudges knows nothing of charges either.
+        if (nudges.unacknowledged) return SendOutcome(counts, rejected, null, answered)
+
+        // Prompt 37: the charges, in requests of their own again, so a server from 29 keeps taking the nudges.
+        val charges = sendExtraGroup(nowMs, deviceId, loopDao, SyncLimits.MAX_CHARGES_PER_REQUEST) {
+            ChargeMonitor.unsent(appContext).map { SyncExtra.Charge(it) }
+        }
+        if (charges.stoppedBy != null) return SendOutcome(counts, rejected, charges.stoppedBy, true)
         return SendOutcome(counts, rejected, null, answered)
     }
 
@@ -311,6 +323,8 @@ class SyncEngine(context: Context) {
             .forEach { dao.markDerailmentsSent(it, nowMs) }
         batch.filterIsInstance<SyncExtra.Nudge>().map { it.row.id }.chunked(SQL_VARIABLES_PER_QUERY)
             .forEach { NudgeDatabase.get(appContext).nudgeDao().markSent(it, nowMs) }
+        batch.filterIsInstance<SyncExtra.Charge>().map { it.row.startMs }.takeIf { it.isNotEmpty() }
+            ?.let { ChargeMonitor.markSent(appContext, it.toSet(), nowMs) }
     }
 
     /** The answer, and whether it acknowledged the batch. Nothing known (offline, unreadable) is a wait, as for sessions. */
@@ -434,6 +448,7 @@ class SyncEngine(context: Context) {
                 DriftMonitor.reset(context)
                 BudgetMonitor.reset(context)
                 NudgeLog.reset(context)
+                ChargeMonitor.reset(context)
                 TodayWidget.reset(context)
                 CountdownBlocks.reset(context)
                 CaptureSender.reset(context)

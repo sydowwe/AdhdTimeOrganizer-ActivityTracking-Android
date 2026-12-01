@@ -19,7 +19,8 @@ enum class DiagSource(val wire: String) {
     PUSH("push"),
     UPDATE("update"),
     WIDGET("widget"),
-    PAUSE("pause");
+    PAUSE("pause"),
+    CHARGE("charge");
 
     companion object {
         fun of(wire: String): DiagSource? = entries.firstOrNull { it.wire == wire }

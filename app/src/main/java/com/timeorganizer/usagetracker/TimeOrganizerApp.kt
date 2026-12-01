@@ -17,6 +17,7 @@ import androidx.work.WorkRequest
 import com.timeorganizer.usagetracker.blockend.BlockEndMonitor
 import com.timeorganizer.usagetracker.breaks.BreakMonitor
 import com.timeorganizer.usagetracker.budget.BudgetMonitor
+import com.timeorganizer.usagetracker.charge.ChargeMonitor
 import com.timeorganizer.usagetracker.chime.ChimeMonitor
 import com.timeorganizer.usagetracker.data.api.RetrofitClient
 import com.timeorganizer.usagetracker.data.local.AuthPreferences
@@ -50,6 +51,8 @@ class TimeOrganizerApp : Application() {
         StartRampMonitor.install(this)
         DriftMonitor.install(this)
         BudgetMonitor.install(this)
+        // Prompt 37: arms the plug-in job if the phone is off the charger.
+        ChargeMonitor.install(this)
         enqueuePeriodicSync(this)
         PushRegistrar.enqueue(this)
         syncOnLeavingTheApp()

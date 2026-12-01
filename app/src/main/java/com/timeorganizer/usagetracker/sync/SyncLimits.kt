@@ -31,6 +31,9 @@ object SyncLimits {
     /** Nudges per request (prompt 29), in requests of their own after the notifications. The server accepts 500. */
     const val MAX_NUDGES_PER_REQUEST = 200
 
+    /** Charges per request (prompt 37), in requests of their own after the nudges. The server accepts 500. */
+    const val MAX_CHARGES_PER_REQUEST = 100
+
     const val MAX_PACKAGE_NAME_LENGTH = 255
     const val MAX_APP_LABEL_LENGTH = 255
 
