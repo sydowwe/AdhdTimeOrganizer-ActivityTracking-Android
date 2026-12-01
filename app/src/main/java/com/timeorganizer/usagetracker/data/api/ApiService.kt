@@ -8,6 +8,8 @@ import com.timeorganizer.usagetracker.data.api.dto.CreateTrackerRuleResponse
 import com.timeorganizer.usagetracker.data.api.dto.EveningMomentResponse
 import com.timeorganizer.usagetracker.data.api.dto.IgnorePackageRequest
 import com.timeorganizer.usagetracker.data.api.dto.IgnorePackageResponse
+import com.timeorganizer.usagetracker.data.api.dto.InsteadRequest
+import com.timeorganizer.usagetracker.data.api.dto.InsteadResponse
 import com.timeorganizer.usagetracker.data.api.dto.UnmappedTodayResponse
 import com.timeorganizer.usagetracker.data.api.dto.AppCategoryLinkDto
 import com.timeorganizer.usagetracker.data.api.dto.AppCategoryLinkRequest
@@ -165,6 +167,16 @@ interface ApiService {
     suspend fun stopNote(
         @Body request: StopNoteRequest
     ): Response<Unit>
+
+    /**
+     * The "Phone away" card (prompt 34): one thing from the user's leisure list that fits [InsteadRequest.minutes], recorded
+     * as shown on the server. 200 `{ card }`, `card` null when nothing fits. A bare 404 is a server from before the route
+     * (2026-12-01): no card.
+     */
+    @POST("tracker/android/instead")
+    suspend fun instead(
+        @Body request: InsteadRequest
+    ): Response<InsteadResponse>
 
     /** The daily limits a phone app counts toward, with today's figures; [deviceId] is the id the phone syncs under. */
     @GET("tracker/android/budgets")

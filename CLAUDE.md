@@ -300,9 +300,9 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   `nudgesStored`. A server that didn't acknowledge the notifications isn't sent these. A row goes once, when its answer and
   outcome are both known (`NudgeRows.ready`); repeats are the server's `(user, source, device, kind, posted)`, skipped and
   counted as stored. The apps an outcome was read over (`countedPackages`) never leave the phone.
-- **The sync, rules, ignore, mapping, `/now`, capture and budget answers** (`activities`, `activityCreated`, `problem`, `distraction`,
-  `appCategoryLink`, `now`, `captured`, `budgets`, `budgetClaimed`), **and the requests the phone writes** (`syncRequest`, `ignoreRequest`,
-  `startBlockRequest`, `skipBlockRequest`, `captureRequest`, `budgetClaimRequest`, which `WireSampleTest` must write exactly), **are pinned by `app/src/test/resources/AndroidTrackerWire.samples.json`**, a
+- **The sync, rules, ignore, mapping, `/now`, capture, budget and "Phone away" card answers** (`activities`, `activityCreated`, `problem`, `distraction`,
+  `appCategoryLink`, `now`, `captured`, `budgets`, `budgetClaimed`, `instead`), **and the requests the phone writes** (`syncRequest`, `ignoreRequest`,
+  `startBlockRequest`, `skipBlockRequest`, `captureRequest`, `budgetClaimRequest`, `insteadRequest`, which `WireSampleTest` must write exactly), **are pinned by `app/src/test/resources/AndroidTrackerWire.samples.json`**, a
   byte-for-byte copy of the server's `AdhdTimeOrganizer.Tracking/application/dto/response/android/` file.
   `WireSampleTest` reads it through the DTOs; the server's `AndroidTrackerWireSampleTests` checks its live routes
   against it and that this copy is identical (it finds the copy by name anywhere in this checkout — keep exactly one).
@@ -876,6 +876,18 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   `AlarmManager.setAndAllowWhileIdle` alarm: no permission (an exact one needs "Alarms & reminders" on Android 14), may come
   a little late in Doze, never early. A reboot clears the alarm; the timer is then let go silently 30 min after its end.
   Named "Phone away", never "chime": the time chime is another feature.
+- **Something instead (prompt 34, 2026-12-01).** While the away timer runs, a **silent** notification on `phone_away`
+  says *"Phone away until 14:30"* and, under it, *"Instead: Walk round the block (15 min)"*: one thing from the user's own
+  leisure list, drawn by the server (`POST tracker/android/instead` `{ minutes }`, the leisure draw at low energy, one
+  person, fitting the timer) and **recorded there as shown**, so the laptop's picker doesn't offer it straight after
+  (decision 34-4). **Put it away** waits at most `InsteadText.TIMEOUT_MS` (3 s) for it, outside the monitor's lock, then posts
+  either way: no answer, an error, nothing that fits or a server from before the route (404) is the line without
+  "Instead". The "is up" notification replaces it under the same id; it times out with the timer's grace if the alarm never
+  comes; an account switch clears it. **A tap does nothing** (decision 34-3: the phone was just put away). On a locked screen
+  that hides sensitive content the public version shows only the time. Only on **Put it away**, never the chime (34-2).
+  `InsteadText` (pure, `InsteadTextTest`) turns the answer into the card and the line: the name on one line, a blank name is
+  no card, minutes only when the list states them. **The name is never logged**: the decision log says `instead:card` /
+  `instead:none` / `instead:no-answer`.
 - **Phone use comes from the usage log**, through `SessionBuilder` (`LoopDetector.sittings`) and `Pickups`, 1 h back. The
   watcher is only the cue: **it runs the whole time the check is on** (reason `loop`, `INDEFINITELY`, as 11-4), and any app
   coming to the front — after an unlock that is at least the home screen — wakes `LoopMonitor`; changes arriving while a look

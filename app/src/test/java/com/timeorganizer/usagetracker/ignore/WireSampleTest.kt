@@ -25,6 +25,8 @@ import com.timeorganizer.usagetracker.data.api.dto.CaptureResponse
 import com.timeorganizer.usagetracker.data.api.dto.CreateTrackerActivityRequest
 import com.timeorganizer.usagetracker.data.api.dto.CreateTrackerActivityResponse
 import com.timeorganizer.usagetracker.data.api.dto.DistractionResponse
+import com.timeorganizer.usagetracker.data.api.dto.InsteadRequest
+import com.timeorganizer.usagetracker.data.api.dto.InsteadResponse
 import com.timeorganizer.usagetracker.data.api.dto.RepointTrackerRuleRequest
 import com.timeorganizer.usagetracker.data.api.dto.SetDistractionRequest
 import com.timeorganizer.usagetracker.data.api.dto.SkipBlockRequest
@@ -38,6 +40,8 @@ import com.timeorganizer.usagetracker.data.api.dto.TrackerRoleDto
 import com.timeorganizer.usagetracker.data.local.outbox.PendingDerailmentEntity
 import com.timeorganizer.usagetracker.data.local.outbox.PendingInterruptionEntity
 import com.timeorganizer.usagetracker.data.local.outbox.PendingPickupEntity
+import com.timeorganizer.usagetracker.loops.InsteadCard
+import com.timeorganizer.usagetracker.loops.InsteadText
 import com.timeorganizer.usagetracker.loops.LoopAnswer
 import com.timeorganizer.usagetracker.loops.LoopRule
 import com.timeorganizer.usagetracker.loops.PickupLoopEntity
@@ -305,6 +309,19 @@ class WireSampleTest {
         assertEquals(samples["budgetClaimRequest"], gson.toJsonTree(BudgetClaimRequest(BudgetStage.REACHED.wire, "2026-10-28")))
         assertEquals(BudgetClaimResponse(true), gson.fromJson(samples["budgetClaimed"], BudgetClaimResponse::class.java))
         assertEquals("approaching", BudgetStage.APPROACHING.wire)
+    }
+
+    /**
+     * The "Phone away" card (prompt 34), both ways. A renamed `minutes` in the request is a 400 and never a card; a renamed
+     * `name` reads as no card, silently.
+     */
+    @Test
+    fun theInsteadCard_readsEveryField_andTheRequestWritesTheSample() {
+        assertEquals(samples["insteadRequest"], gson.toJsonTree(InsteadRequest(20)))
+        assertEquals(
+            InsteadCard("backlog:42", "Walk round the block", 15),
+            InsteadText.card(gson.fromJson(samples["instead"], InsteadResponse::class.java))
+        )
     }
 
     /** The phone's names are the server's enum members, all nine. A tenth Android constant reads as no category. */

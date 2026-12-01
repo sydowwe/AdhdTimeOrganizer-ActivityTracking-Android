@@ -109,5 +109,7 @@
     ]
   },
   "budgetClaimRequest": { "stage": "reached", "day": "2026-10-28" },
-  "budgetClaimed": { "claimed": true }
+  "budgetClaimed": { "claimed": true },
+  "insteadRequest": { "minutes": 20 },
+  "instead": { "card": { "key": "backlog:42", "name": "Walk round the block", "minutes": 15 } }
 }

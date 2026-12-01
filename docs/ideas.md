@@ -572,6 +572,31 @@ feature is on). Decisions 30-1 to 30-6 in the server repo's `review/androidTrack
 
 ---
 
+## 23. Something instead — "Instead: Walk round the block (15 min)" — built 2026-12-01 (prompt 34), not yet seen on a device
+
+**Why.** For ADHD, "stop scrolling" works far worse than "do this instead": the urge needs somewhere to go. The user has already
+written their own list of things they'd rather do (the web's leisure backlog, projects and bucket list), and the server already
+knows how to pick from it for right now. The moment someone puts the phone down is the moment to offer one.
+
+**What was built.** **Put it away** on the loop check now posts a silent "Phone away until 14:30" notification for the length of
+the timer, with "Instead: …" under it: one card from the server's leisure draw (`POST tracker/android/instead`) that fits the
+timer, at low energy, for one person. In practice that is the backlog: projects need an hour, the bucket list two. The server
+records the card as shown, so the laptop's picker doesn't offer it straight after. No answer within 3 s (or a server without the
+route) is the line without the card. A tap does nothing. Decisions 34-1 to 34-4 in the server repo's
+`review/androidTrackerPrompts/decisions.md`; see `CLAUDE.md` → "Loop check".
+
+**Not built, still open.**
+- **The chime.** A 6-second heads-up is too short for a second line (decision 34-2); a chime that has been ignored three times
+  could offer one instead.
+- **A tap that opens this card in the web's picker.** `/leisure/pick` draws three from settings and a seed; it can't open one card
+  without a frontend change (decision 34-3 chose nothing for now).
+- **The user's energy and place.** The phone sends neither; the server assumes low energy, anywhere. A "how are you?" choice on the
+  check-in, or the time of day, could fill them in.
+- **"Done" from the notification.** Whether the user did the thing is only known if they record it on the web; a **Did it** button
+  would need a fourth action Android won't show on the check-in, but the away notification has none yet.
+
+---
+
 ## Smaller ideas
 
 - **Diagnostics export — done 2026-11-25 (prompt 24)**, as a screen with a decision log (`CLAUDE.md` → *Diagnostics*).

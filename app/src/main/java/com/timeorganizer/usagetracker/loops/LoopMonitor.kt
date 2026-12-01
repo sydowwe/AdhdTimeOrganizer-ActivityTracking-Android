@@ -1,6 +1,9 @@
 package com.timeorganizer.usagetracker.loops
 
 import android.content.Context
+import com.timeorganizer.usagetracker.data.api.RetrofitClient
+import com.timeorganizer.usagetracker.data.api.dto.InsteadRequest
+import com.timeorganizer.usagetracker.data.api.dto.InsteadResponse
 import com.timeorganizer.usagetracker.data.local.AuthPreferences
 import com.timeorganizer.usagetracker.diag.Decisions
 import com.timeorganizer.usagetracker.diag.DiagLog
@@ -27,6 +30,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -50,6 +54,11 @@ object LoopMonitor {
 
     /** The watcher's reason; see `ForegroundWatcher.watch`. */
     const val WATCH_REASON = "loop"
+
+    /** The decision log's codes for the away notification's card (prompt 34). Never the name. */
+    const val INSTEAD_CARD = "instead:card"
+    const val INSTEAD_NONE = "instead:none"
+    const val INSTEAD_NO_ANSWER = "instead:no-answer"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
@@ -85,18 +94,63 @@ object LoopMonitor {
     /** After a sync run, inline: the worker keeps the process for it. */
     suspend fun afterSync(context: Context) = evaluateSafely(context.applicationContext)
 
-    /** One of [LoopActionReceiver.ACTIONS]. The returned job ends once the state is written. */
+    /**
+     * One of [LoopActionReceiver.ACTIONS]. The returned job ends once the state is written and, after **Put it away**, the
+     * away notification is up: at most [InsteadText.TIMEOUT_MS] later, inside the broadcast's budget.
+     */
     fun onAction(context: Context, action: String): Job {
         val app = context.applicationContext
         return scope.launch {
-            try {
+            val away = try {
                 act(app, action)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 // A button that couldn't be saved changes nothing; the check-in stays where it was.
+                null
             }
+            away?.let { showAway(app, it) }
         }
+    }
+
+    /**
+     * Prompt 34: the "Phone away" notification for the timer [away] just started, with the server's card when it comes
+     * within [InsteadText.TIMEOUT_MS] and without one otherwise. Asked outside [mutex], so a slow network holds no look.
+     * Never logs the card's name: the decision log says only `instead:card` / `instead:none` / `instead:no-answer`.
+     */
+    private suspend fun showAway(app: Context, away: LoopState) {
+        val untilMs = away.awayUntilMs ?: return
+        val response = fetchInstead(away.awayMinutes)
+        val card = InsteadText.card(response)
+        try {
+            mutex.withLock {
+                // The timer ended (or another took its place) while the card was on its way: its own notification stands.
+                if (LoopPreferences(app).state.awayUntilMs != untilMs) return@withLock
+                val now = System.currentTimeMillis()
+                LoopNotifier.postAway(app, untilMs, now, card)
+                val code = when {
+                    card != null -> INSTEAD_CARD
+                    response != null -> INSTEAD_NONE
+                    else -> INSTEAD_NO_ANSWER
+                }
+                DiagLog.record(app, DiagSource.LOOP, code, now)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // The timer runs and sounds at its end all the same.
+        }
+    }
+
+    /** `null` for a timeout, an error or a server without the route (404); the answer otherwise, card or not. */
+    private suspend fun fetchInstead(minutes: Int): InsteadResponse? = try {
+        withTimeoutOrNull(InsteadText.TIMEOUT_MS) {
+            RetrofitClient.apiService.instead(InsteadRequest(minutes)).takeIf { it.isSuccessful }?.body()
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
     }
 
     /** An account switch: the loops seen were the previous person's. The apps that don't count are this phone's. */
@@ -106,6 +160,7 @@ object LoopMonitor {
             LoopPreferences(app).state = LoopState(countFromMs = System.currentTimeMillis())
             LoopNotifier.cancelCheckIn(app)
             LoopNotifier.cancelAwayAlarm(app)
+            LoopNotifier.cancelAway(app)
             LoopDatabase.get(app).loopDao().clear()
         }
         evaluateSafely(app)
@@ -122,7 +177,8 @@ object LoopMonitor {
         return LoopToday(stored + open, state.awayUntilMs?.takeIf { it > now })
     }
 
-    private suspend fun act(app: Context, action: String) = mutex.withLock {
+    /** Applies a button or the alarm; after **Put it away**, the state with the timer just started, for [showAway]. */
+    private suspend fun act(app: Context, action: String): LoopState? = mutex.withLock {
         val prefs = LoopPreferences(app)
         val now = System.currentTimeMillis()
         val previous = prefs.state
@@ -143,6 +199,7 @@ object LoopMonitor {
         apply(app, step, now)
         if (action == LoopActionReceiver.ACTION_AWAY) step.state.awayUntilMs?.let { LoopNotifier.scheduleAwayAlarm(app, it) }
         if (step.awayDone) LoopNotifier.postAwayDone(app, previous.awayMinutes.takeIf { it > 0 } ?: prefs.awayMinutes)
+        step.state.takeIf { action == LoopActionReceiver.ACTION_AWAY && it.awayUntilMs != null }
     }
 
     private suspend fun evaluateSafely(app: Context) {
