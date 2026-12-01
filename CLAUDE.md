@@ -73,6 +73,9 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `focus/FocusModePolicy.kt` | **Pure.** The focus mode (prompt 30): the blocks (kept for offline) + the filter + the access + what Android says the mode is → on / off / leave it, the user's turn-off ending it for a block, the next wake |
 | `focus/FocusModeController.kt`, `focus/FocusModeMonitor.kt`, `focus/FocusModeReceiver.kt`, `focus/FocusPreferences.kt` | Owns the app's `AutomaticZenRule` (made, set, removed; its policy and grey screen); runs the policy (its alarm, Android's mode / access broadcasts, after each sync, the card, the ramp's Not this one); its switch, filter, grey screen, the mode's id and state |
 | `capture/CaptureActivity.kt`, `capture/CaptureTileService.kt` | The one-field dialog (tile, launcher shortcut) and the share target "Save to Inbox"; the "Capture" Quick Settings tile |
+| `receipt/ReceiptCode.kt`, `receipt/ScanFlow.kt`, `receipt/ScanText.kt` | **Pure.** The receipt scanner (finance RI05): a QR's text → online / offline code or nothing, eKasa's lookup body (`dd.MM.yyyy HH:mm:ss`, the total a JSON number); one scan's order (`known` → eKasa once → `scan`) and its outcomes; eKasa's "not yet" windows; the result's line |
+| `receipt/EkasaClient.kt`, `receipt/ReceiptCalls.kt` | eKasa's lookup on **its own OkHttp client** (never `RetrofitClient`'s: no bearer token to the tax office); the two server calls and **pure** `ReceiptWire` |
+| `receipt/ScanReceiptActivity.kt`, `receipt/ScanReceiptTileService.kt` | Google's code scanner (Play services draws it, no camera permission), then one dialog: shop · total with **Open** (the web's receipt page) or why nothing was saved; the "Scan receipt" Quick Settings tile (and a launcher shortcut) |
 | `pause/PauseClipper.kt`, `pause/PausePolicy.kt` | **Pure.** Pause tracking (prompt 17): what a pause takes out of a read (sessions clipped, the rest dropped, no cursor moved), the daily limits' sittings without it; where each length ends, the morning, when the notification shows, when a paused phone sends an empty sync |
 | `pause/Pauses.kt`, `pause/PauseNotifier.kt`, `pause/PauseActionReceiver.kt`, `pause/PausePreferences.kt` | The pauses in `outbox.db` (start, Resume, the morning from `/now`); "Tracking paused until …" with **Resume**; the kept morning, the notification's state, the last heartbeat |
 | `pause/PauseTileService.kt`, `pause/PauseChoiceActivity.kt`, `pause/PauseDialog.kt` | The "Pause tracking" Quick Settings tile; the translucent screen its tap opens; the four lengths, shared with the status card |
@@ -306,9 +309,9 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   to `SyncLimits.MAX_CHARGES_PER_REQUEST`; the server takes 500), acknowledged by `chargesStored`. A server that didn't
   acknowledge the nudges isn't sent these. A charge goes once it lasted 30 min; repeats are the server's
   `(user, device, start)`, skipped and counted as stored. See *Parked at night*.
-- **The sync, rules, ignore, mapping, `/now`, capture, budget and "Phone away" card answers** (`activities`, `activityCreated`, `problem`, `distraction`,
-  `appCategoryLink`, `now`, `captured`, `budgets`, `budgetClaimed`, `instead`), **and the requests the phone writes** (`syncRequest`, `ignoreRequest`,
-  `startBlockRequest`, `skipBlockRequest`, `captureRequest`, `budgetClaimRequest`, `insteadRequest`, which `WireSampleTest` must write exactly), **are pinned by `app/src/test/resources/AndroidTrackerWire.samples.json`**, a
+- **The sync, rules, ignore, mapping, `/now`, capture, budget, "Phone away" card and receipt answers** (`activities`, `activityCreated`, `problem`, `distraction`,
+  `appCategoryLink`, `now`, `captured`, `budgets`, `budgetClaimed`, `instead`, `receiptKnown`, `receiptScanned`), **and the requests the phone writes** (`syncRequest`, `ignoreRequest`,
+  `startBlockRequest`, `skipBlockRequest`, `captureRequest`, `budgetClaimRequest`, `insteadRequest`, `receiptKnownRequest`, `receiptScanRequest`, which `WireSampleTest` must write exactly), **are pinned by `app/src/test/resources/AndroidTrackerWire.samples.json`**, a
   byte-for-byte copy of the server's `AdhdTimeOrganizer.Tracking/application/dto/response/android/` file.
   `WireSampleTest` reads it through the DTOs; the server's `AndroidTrackerWireSampleTests` checks its live routes
   against it and that this copy is identical (it finds the copy by name anywhere in this checkout — keep exactly one).

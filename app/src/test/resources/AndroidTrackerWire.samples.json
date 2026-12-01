@@ -116,5 +116,9 @@
   "budgetClaimRequest": { "stage": "reached", "day": "2026-10-28" },
   "budgetClaimed": { "claimed": true },
   "insteadRequest": { "minutes": 20 },
-  "instead": { "card": { "key": "backlog:42", "name": "Walk round the block", "minutes": 15 } }
+  "instead": { "card": { "key": "backlog:42", "name": "Walk round the block", "minutes": 15 } },
+  "receiptKnownRequest": { "code": "O-0123456789ABCDEF0123456789ABCDEF" },
+  "receiptKnown": { "id": 12, "storeName": "TESCO STORES SR, a.s.", "chain": "Tesco", "transactionId": 340, "total": 90.19, "currency": "EUR" },
+  "receiptScanRequest": { "code": "O-0123456789ABCDEF0123456789ABCDEF", "answer": "{\"returnValue\":0}" },
+  "receiptScanned": { "id": 12, "alreadyScanned": false, "transactionId": null, "storeName": "TESCO STORES SR, a.s.", "chain": "Tesco", "total": 90.19, "currency": "EUR" }
 }

@@ -80,6 +80,12 @@
             android:name="asset_statements"
             android:resource="@string/asset_statements" />
 
+        <!-- The receipt scanner (RI05): Google Play services fetches its code-scanner module at install, not at the first
+             scan, which may be in a shop with no signal. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_ui" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -124,6 +130,31 @@
             android:exported="true"
             android:icon="@drawable/ic_stat_capture"
             android:label="@string/capture_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!--
+            The receipt scanner (RI05): the tile and the launcher shortcut open it over whatever is on screen. Exported, like
+            capture's, so every launcher can start the shortcut; another app opening it only opens the scanner, which does
+            nothing until the user scans. Its own empty task, like capture's.
+        -->
+        <activity
+            android:name=".receipt.ScanReceiptActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.TimeOrganizerUsageTracker.Capture"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|fontScale|density|locale|layoutDirection" />
+
+        <!-- The "Scan receipt" Quick Settings tile; the system binds it. -->
+        <service
+            android:name=".receipt.ScanReceiptTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_receipt"
+            android:label="@string/receipt_tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

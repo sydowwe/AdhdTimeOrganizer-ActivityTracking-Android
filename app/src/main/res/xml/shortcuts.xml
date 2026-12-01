@@ -12,4 +12,16 @@
             android:targetPackage="com.timeorganizer.usagetracker"
             android:targetClass="com.timeorganizer.usagetracker.capture.CaptureActivity" />
     </shortcut>
+    <!-- The receipt scanner (RI05). -->
+    <shortcut
+        android:shortcutId="scan_receipt"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_receipt"
+        android:shortcutShortLabel="@string/receipt_shortcut_short"
+        android:shortcutLongLabel="@string/receipt_shortcut_long">
+        <intent
+            android:action="com.timeorganizer.usagetracker.receipt.SCAN"
+            android:targetPackage="com.timeorganizer.usagetracker"
+            android:targetClass="com.timeorganizer.usagetracker.receipt.ScanReceiptActivity" />
+    </shortcut>
 </shortcuts>

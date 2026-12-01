@@ -51,12 +51,19 @@ import com.timeorganizer.usagetracker.nudge.NudgeAnswer
 import com.timeorganizer.usagetracker.nudge.NudgeEntity
 import com.timeorganizer.usagetracker.nudge.NudgeKind
 import com.timeorganizer.usagetracker.nudge.NudgeResult
+import com.timeorganizer.usagetracker.data.api.dto.ReceiptKnownRequest
+import com.timeorganizer.usagetracker.data.api.dto.ReceiptKnownResponse
+import com.timeorganizer.usagetracker.data.api.dto.ReceiptScanRequest
+import com.timeorganizer.usagetracker.data.api.dto.ReceiptScannedResponse
+import com.timeorganizer.usagetracker.receipt.ReceiptWire
+import com.timeorganizer.usagetracker.receipt.StoredReceipt
 import com.timeorganizer.usagetracker.sync.SyncWire
 import com.timeorganizer.usagetracker.usagestats.DerailmentEnd
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.math.BigDecimal
 import java.time.Instant
 
 /**
@@ -327,6 +334,27 @@ class WireSampleTest {
         assertEquals(
             InsteadCard("backlog:42", "Walk round the block", 15),
             InsteadText.card(gson.fromJson(samples["instead"], InsteadResponse::class.java))
+        )
+    }
+
+    /**
+     * The receipt scanner (RI05), both ways. A renamed `code` or `answer` is a 400 at every till; a renamed `id` reads as "not
+     * stored" (and eKasa is asked again), a renamed `storeName` or `total` is a line that says nothing.
+     */
+    @Test
+    fun theReceiptAnswers_readEveryField_andTheRequestsWriteTheSamples() {
+        assertEquals(samples["receiptKnownRequest"], gson.toJsonTree(ReceiptKnownRequest("O-0123456789ABCDEF0123456789ABCDEF")))
+        assertEquals(
+            samples["receiptScanRequest"],
+            gson.toJsonTree(ReceiptScanRequest("O-0123456789ABCDEF0123456789ABCDEF", "{\"returnValue\":0}"))
+        )
+        assertEquals(
+            StoredReceipt(12, true, "TESCO STORES SR, a.s.", "Tesco", BigDecimal("90.19"), "EUR", 340),
+            ReceiptWire.stored(gson.fromJson(samples["receiptKnown"], ReceiptKnownResponse::class.java))
+        )
+        assertEquals(
+            StoredReceipt(12, false, "TESCO STORES SR, a.s.", "Tesco", BigDecimal("90.19"), "EUR", null),
+            ReceiptWire.stored(gson.fromJson(samples["receiptScanned"], ReceiptScannedResponse::class.java))
         )
     }
 

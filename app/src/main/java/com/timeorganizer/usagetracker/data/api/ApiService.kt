@@ -22,6 +22,10 @@ import com.timeorganizer.usagetracker.data.api.dto.CreateTrackerActivityRequest
 import com.timeorganizer.usagetracker.data.api.dto.CreateTrackerActivityResponse
 import com.timeorganizer.usagetracker.data.api.dto.DistractionResponse
 import com.timeorganizer.usagetracker.data.api.dto.PushDeviceRequest
+import com.timeorganizer.usagetracker.data.api.dto.ReceiptKnownRequest
+import com.timeorganizer.usagetracker.data.api.dto.ReceiptKnownResponse
+import com.timeorganizer.usagetracker.data.api.dto.ReceiptScanRequest
+import com.timeorganizer.usagetracker.data.api.dto.ReceiptScannedResponse
 import com.timeorganizer.usagetracker.data.api.dto.RepointTrackerRuleRequest
 import com.timeorganizer.usagetracker.data.api.dto.SetDistractionRequest
 import com.timeorganizer.usagetracker.data.api.dto.SkipBlockRequest
@@ -216,4 +220,22 @@ interface ApiService {
     /** When the user's evening begins (bed time less their evening-shutdown offset); the review runs then. */
     @GET("tracker/evening-shutdown-moment")
     suspend fun eveningMoment(): Response<EveningMomentResponse>
+
+    /**
+     * The receipt scanner (RI05), asked **before** eKasa: 200 with the stored receipt, or `id` null (then call eKasa). 422
+     * `InvalidCode`. A bare 404 is a server from before RI05.
+     */
+    @POST("tracker/android/receipt/known")
+    suspend fun receiptKnown(
+        @Body request: ReceiptKnownRequest
+    ): Response<ReceiptKnownResponse>
+
+    /**
+     * eKasa's answer, posted verbatim: 201 stored, 200 stored before (`alreadyScanned`), 422 with the body's `errorCode`
+     * (`NotFound`, `NotRegisteredYet`, …) when nothing was stored.
+     */
+    @POST("tracker/android/receipt/scan")
+    suspend fun receiptScan(
+        @Body request: ReceiptScanRequest
+    ): Response<ReceiptScannedResponse>
 }

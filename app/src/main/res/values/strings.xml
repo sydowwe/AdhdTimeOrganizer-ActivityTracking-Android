@@ -443,6 +443,38 @@
     <string name="capture_tile_added">The Capture tile is in Quick Settings</string>
     <string name="capture_tile_not_added">Not added. You can add it by editing Quick Settings.</string>
 
+    <!-- The receipt scanner (RI05): a Quick Settings tile and a launcher shortcut. The wording follows the web's scan page. -->
+    <string name="receipt_tile_label">Scan receipt</string>
+    <string name="receipt_shortcut_short">Scan receipt</string>
+    <string name="receipt_shortcut_long">Scan a receipt\'s QR code</string>
+    <string name="receipt_working">Fetching the receipt from eKasa…</string>
+    <string name="receipt_stored_title">Receipt saved</string>
+    <string name="receipt_already_title">Already saved</string>
+    <string name="receipt_linked">Linked to its card payment.</string>
+    <string name="receipt_not_linked">Not linked to a payment yet. A card payment links by itself once it\'s imported.</string>
+    <string name="receipt_problem_title">Not saved</string>
+    <string name="receipt_open">Open</string>
+    <string name="receipt_scan_another">Scan another</string>
+    <string name="receipt_close">Close</string>
+    <string name="receipt_signed_out">Sign in to the app first: the receipt is saved to your account.</string>
+    <string name="receipt_scanner_unavailable">The scanner isn\'t ready. Google Play services fetches it the first time: try again with a signal.</string>
+    <string name="receipt_offline">No connection, so nothing was sent. Keep the receipt and scan it again once you have a signal.</string>
+    <string name="receipt_not_on_server">The server doesn\'t take receipts from the phone yet.</string>
+    <string name="receipt_invalid_code">This isn\'t a receipt\'s QR code. Scan the QR code printed on the receipt.</string>
+    <string name="receipt_ekasa_unreachable">eKasa couldn\'t be reached. Check your connection and try again.</string>
+    <string name="receipt_server_failed">The receipt couldn\'t be saved right now. Try again.</string>
+    <string name="receipt_not_found">eKasa has no receipt with this code. Scan the QR code again.</string>
+    <string name="receipt_not_registered_yet">eKasa doesn\'t have this receipt yet. Scan it again from %1$s.</string>
+    <string name="receipt_not_registered_up_to">eKasa doesn\'t have this receipt yet. This shop may send its receipts up to %1$d days late: by %2$s it should be there.</string>
+    <string name="receipt_not_registered_no_date">eKasa doesn\'t have this receipt yet. Scan it again in a few days.</string>
+    <string name="receipt_never_registered">eKasa says this receipt won\'t be registered, so the app can\'t fetch it.</string>
+    <string name="receipt_bad_lookup">The app asked eKasa in a way eKasa couldn\'t read. That\'s a bug in the app, not something you did.</string>
+    <string name="receipt_service_down">eKasa isn\'t answering properly right now. Try again later.</string>
+    <string name="receipt_unreadable_answer">The receipt couldn\'t be saved: eKasa\'s answer was missing part of it.</string>
+    <string name="receipt_answer_doesnt_match">The receipt couldn\'t be saved: eKasa answered with a different receipt than this code names.</string>
+    <string name="receipt_not_a_purchase">The receipt couldn\'t be saved: it isn\'t a purchase.</string>
+    <string name="receipt_lines_dont_match">The receipt couldn\'t be saved: its lines don\'t add up to its total.</string>
+
     <!-- Ignored apps: status card -->
     <string name="ignored_card_hint">An ignored app isn\'t recorded on this phone, and the time already stored for it is deleted.</string>
     <string name="btn_ignored_apps">Manage ignored apps</string>
