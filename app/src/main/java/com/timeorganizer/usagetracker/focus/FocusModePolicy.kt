@@ -24,6 +24,21 @@ data class FocusBlock(
     }
 }
 
+/**
+ * **Pure.** The two rules that keep the app from talking to itself (1.9.0 looped): Android answers each change the app makes
+ * to its own mode with a status broadcast, and the app listens for that broadcast to hear the user's changes.
+ */
+object FocusRules {
+
+    /** A status broadcast this soon after the app's own change is Android's answer to it, not the user's doing. */
+    const val ECHO_MS = 10_000L
+
+    /** The mode's grey screen differs from the setting. No effects at all reads back as `null`: that is "not grey". */
+    fun needsGreyUpdate(current: Boolean?, wanted: Boolean): Boolean = (current ?: false) != wanted
+
+    fun isEcho(nowMs: Long, lastWriteMs: Long): Boolean = lastWriteMs > 0L && nowMs - lastWriteMs in 0 until ECHO_MS
+}
+
 /** What the focus mode remembers across restarts: ids and instants only. */
 data class FocusState(
     /** The block the app turned the mode on for; `null` while the app holds it off. */

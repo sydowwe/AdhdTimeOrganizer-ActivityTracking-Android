@@ -721,7 +721,10 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   as the app's mode until the block ends. The server's timer push doesn't ask `PhoneSilence`, so with the feature on it also rings
   through the user's own priority-only Do Not Disturb.
 - **The grey screen (decision 30-4)** is the mode's `ZenDeviceEffects` grayscale, one of the four effects an app may set on Android
-  15 (grayscale, dim wallpaper, dark theme, no ambient display; the rest are the system's). The switch updates the mode in place.
+  15 (grayscale, dim wallpaper, dark theme, no ambient display; the rest are the system's). The switch updates the mode in place,
+  only when it differs: no effects read back as `null`, which is "not grey" (`FocusRules.needsGreyUpdate`). Android answers each
+  change the app makes to its mode with a status broadcast; one within 10 s of the app's own write is ignored
+  (`FocusRules.isEcho`) and a burst of them is one look, so the app never answers itself.
 - **Do Not Disturb access** (`ACCESS_NOTIFICATION_POLICY`, granted by the user on the system's list): turning the switch on without
   it opens that page; the card says "Needs Do Not Disturb access" with **Allow**, and the settings screen has a card for it while
   the feature is on (not in the amber banner: nothing else needs it). **Withdrawn access turns the feature off visibly**: Android
@@ -738,8 +741,16 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   `TYPE_SCHEDULE_CALENDAR`; turning it on by hand is not allowed (only the plan turns it on).
 - **The decision log** (source `focus`): `on`, `off`, `no-access`, `rule-disabled`, `ended-by-user`, `off:switch` / `off:signed-out`
   (when a mode was removed), the wake's `alarm:…`. Codes only.
-- **Not seen on a device.** Unknown: whether One UI (the S23) and MIUI (the Xiaomi, Android 13: no grey screen there) show and honour
-  an app's mode, whether they keep the channel's "override Do Not Disturb", and how late the wake comes.
+- **The Modes API is probed, not read off the version.** `AutomaticZenRule.Builder`, `ZenDeviceEffects`,
+  `getAutomaticZenRuleState`, `allowPriorityChannels` and the four-argument `Condition` are in SDK 35, but Android 15 shipped
+  them behind the `modes_api` flag and **the S23's One UI 7 (Android 15, API 35) has none of them**: 1.9.0 and 1.10.0 died there
+  with `NoSuchMethodError` the moment access was granted, and on every start after (the monitor runs at start-up).
+  `FocusModeController.supportsGrey` now looks each one up by reflection; without them the API 29 rule is used (no grey
+  screen, no own-state read, the switch hidden). **A missing method is an `Error`**: the controller's `guard` and the
+  monitor's `evaluateSafely` also catch `LinkageError` (`missing-api` in the log), so the focus mode can't make the app
+  unopenable again. **Any new platform call here: catch `LinkageError` too, and probe a flagged API before using it.**
+- **Seen on the S23 (One UI 7) only as that crash.** Unknown: whether One UI and MIUI (the Xiaomi, Android 13) show and honour an
+  app's mode, whether they keep the channel's "override Do Not Disturb", and how late the wake comes.
 
 ### Daily limits (prompt 13, 2026-10-28)
 - **What it is:** the daily limits the user set on the web (an activity's or a category's, P3-08), said on the phone while one

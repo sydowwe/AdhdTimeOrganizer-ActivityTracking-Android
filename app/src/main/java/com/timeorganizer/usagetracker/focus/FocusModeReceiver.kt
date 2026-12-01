@@ -24,8 +24,12 @@ class FocusModeReceiver : BroadcastReceiver() {
             // The wake is inexact; how late it came is what the diagnostics are for (prompt 24).
             val plannedMs = intent.getLongExtra(EXTRA_PLANNED_MS, 0L)
             if (plannedMs > 0L) DiagLog.record(context, DiagSource.FOCUS, Decisions.alarm(System.currentTimeMillis() - plannedMs))
+        } else if (FocusRules.isEcho(System.currentTimeMillis(), FocusModeController.lastWriteMs)) {
+            // Android's answer to the app's own change: looking again would change nothing, or loop.
+            return
         }
-        holdBroadcastFor(FocusModeMonitor.onBroadcast(context))
+        // A burst of broadcasts is one look: one already waiting covers this one too.
+        FocusModeMonitor.onBroadcast(context)?.let { holdBroadcastFor(it) }
     }
 
     companion object {

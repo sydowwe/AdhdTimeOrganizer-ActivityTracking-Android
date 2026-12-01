@@ -32,9 +32,33 @@ import com.timeorganizer.usagetracker.R
  */
 object FocusModeController {
 
-    /** Android 15's Modes: device effects, the mode's own state, its type and icon. */
+    /**
+     * Android's Modes API: `AutomaticZenRule.Builder`, device effects (the grey screen), the mode's own state, its type and
+     * icon. **Not "API 35 or higher"**: Google shipped it in Android 15 behind a feature flag (`modes_api`), and a maker may
+     * leave it off — the S23's One UI 7 (Android 15) has none of it, and 1.9.0 / 1.10.0 crashed there on start with
+     * `NoSuchMethodError` (a missing method is an `Error`, past every `catch (Exception)`). So it is probed once: every
+     * method used is looked up by reflection, and the old API 29 rule is used when any is missing.
+     */
     @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    val supportsGrey: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+    val supportsGrey: Boolean
+        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && modesApi
+
+    private val modesApi: Boolean by lazy {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && modesApiPresent()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    private fun modesApiPresent(): Boolean = try {
+        AutomaticZenRule.Builder::class.java.getConstructor(String::class.java, Uri::class.java)
+        AutomaticZenRule.Builder::class.java.getMethod("setDeviceEffects", ZenDeviceEffects::class.java)
+        AutomaticZenRule::class.java.getMethod("getDeviceEffects")
+        NotificationManager::class.java.getMethod("getAutomaticZenRuleState", String::class.java)
+        ZenPolicy.Builder::class.java.getMethod("allowPriorityChannels", Boolean::class.javaPrimitiveType)
+        Condition::class.java.getConstructor(Uri::class.java, String::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+        true
+    } catch (_: Throwable) {
+        false
+    }
 
     fun hasAccess(context: Context): Boolean = try {
         manager(context)?.isNotificationPolicyAccessGranted == true
@@ -59,12 +83,28 @@ object FocusModeController {
         if (existing != null) {
             val (id, rule) = existing
             prefs.ruleId = id
-            if (supportsGrey && rule.deviceEffects?.shouldDisplayGrayscale() != grey) {
+            // No effects read back as no `ZenDeviceEffects` at all: that is "not grey", not a difference. Comparing the null
+            // itself rewrote the mode on every look, and each rewrite came back as a status broadcast (1.9.0's loop).
+            if (supportsGrey && FocusRules.needsGreyUpdate(rule.deviceEffects?.shouldDisplayGrayscale(), grey)) {
+                markWrite()
                 manager.updateAutomaticZenRule(id, withGrey(rule, grey))
             }
             return@guard id
         }
+        markWrite()
         manager.addAutomaticZenRule(newRule(context, grey)).also { prefs.ruleId = it }
+    }
+
+    /**
+     * When the app last changed its own mode: Android answers each change with a status broadcast, which must not set off
+     * another evaluation ([FocusRules.isEcho]).
+     */
+    @Volatile
+    var lastWriteMs: Long = 0L
+        private set
+
+    private fun markWrite() {
+        lastWriteMs = System.currentTimeMillis()
     }
 
     /** The mode is enabled in Android's settings; the user can turn it off there, after which setting it does nothing. */
@@ -101,6 +141,7 @@ object FocusModeController {
             } else {
                 Condition(conditionId(context), summary, state)
             }
+            markWrite()
             manager(context)?.setAutomaticZenRuleState(id, condition)
         }
     }
@@ -108,6 +149,7 @@ object FocusModeController {
     /** Takes the mode out of Android's settings: the switch went off, or the user signed out. */
     fun remove(context: Context, prefs: FocusPreferences) {
         val id = prefs.ruleId ?: return
+        markWrite()
         guard(Unit) { manager(context)?.removeAutomaticZenRule(id) }
         prefs.ruleId = null
     }
@@ -148,7 +190,8 @@ object FocusModeController {
         .showInNotificationList(true)
         .apply {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) allowConversations(ZenPolicy.CONVERSATION_SENDERS_NONE)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) allowPriorityChannels(true)
+            // The Modes API's; without it (the S23), a channel that overrides Do Not Disturb gets through priority-only anyway.
+            if (supportsGrey) allowPriorityChannels(true)
         }
         .build()
 
@@ -189,10 +232,15 @@ object FocusModeController {
 
     private fun manager(context: Context): NotificationManager? = context.getSystemService(NotificationManager::class.java)
 
-    /** Access withdrawn between the check and the call throws `SecurityException`; a vendor's oddity may throw anything. */
+    /**
+     * Access withdrawn between the check and the call throws `SecurityException`; a vendor's oddity may throw anything —
+     * including a `LinkageError` (`NoSuchMethodError`) for an API the maker left out, which `catch (Exception)` misses.
+     */
     private inline fun <T> guard(fallback: T, block: () -> T): T = try {
         block()
     } catch (_: Exception) {
+        fallback
+    } catch (_: LinkageError) {
         fallback
     }
 }

@@ -17,6 +17,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Carries out [FocusModePolicy] (prompt 30): brings it `/now`'s blocks, the access, and what Android says the mode is; turns
@@ -55,10 +56,20 @@ object FocusModeMonitor {
     /** After a sync run, inline: the worker keeps the process for it. */
     suspend fun afterSync(context: Context) = evaluateSafely(context.applicationContext)
 
-    /** The wake, or Android saying the mode or the access changed. The job ends once the evaluation has run. */
-    fun onBroadcast(context: Context): Job {
+    /** A broadcast's evaluation is queued and hasn't started yet. */
+    private val broadcastPending = AtomicBoolean(false)
+
+    /**
+     * The wake, or Android saying the mode or the access changed. The job ends once the evaluation has run; `null` when one
+     * queued by an earlier broadcast hasn't started yet and covers this one.
+     */
+    fun onBroadcast(context: Context): Job? {
+        if (!broadcastPending.compareAndSet(false, true)) return null
         val app = context.applicationContext
-        return scope.launch { evaluateSafely(app) }
+        return scope.launch {
+            broadcastPending.set(false)
+            evaluateSafely(app)
+        }
     }
 
     /** The card's "End for this block": the mode goes off and stays off until the next block (decision 30-5). */
@@ -121,6 +132,10 @@ object FocusModeMonitor {
             throw e
         } catch (_: Exception) {
             // The next wake, broadcast or sync tries again.
+        } catch (_: LinkageError) {
+            // An Android API the phone's maker left out (1.9.0's NoSuchMethodError on One UI 7): never crash the app over the
+            // focus mode — it starts on every launch, so one missing method made the app unopenable.
+            DiagLog.record(app, DiagSource.FOCUS, "missing-api")
         }
     }
 

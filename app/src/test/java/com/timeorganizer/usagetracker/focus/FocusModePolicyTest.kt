@@ -280,6 +280,31 @@ class FocusModePolicyTest {
         assertFalse("the user's choice there stands; the mode isn't deleted", step.removeRule)
     }
 
+    // --- Not talking to itself (1.9.0) ---
+
+    @Test
+    fun noEffectsReadBack_isNotGrey_andNeedsNoUpdate() {
+        assertFalse("1.9.0 rewrote the mode on every look here", FocusRules.needsGreyUpdate(current = null, wanted = false))
+        assertFalse(FocusRules.needsGreyUpdate(current = false, wanted = false))
+        assertFalse(FocusRules.needsGreyUpdate(current = true, wanted = true))
+    }
+
+    @Test
+    fun aChangedGreySetting_needsAnUpdate() {
+        assertTrue(FocusRules.needsGreyUpdate(current = null, wanted = true))
+        assertTrue(FocusRules.needsGreyUpdate(current = false, wanted = true))
+        assertTrue(FocusRules.needsGreyUpdate(current = true, wanted = false))
+    }
+
+    @Test
+    fun aBroadcastRightAfterTheAppsOwnChange_isItsEcho() {
+        val wrote = min(10)
+        assertTrue(FocusRules.isEcho(wrote, wrote))
+        assertTrue(FocusRules.isEcho(wrote + FocusRules.ECHO_MS - 1, wrote))
+        assertFalse("later, it is the user's", FocusRules.isEcho(wrote + FocusRules.ECHO_MS, wrote))
+        assertFalse("nothing written in this process yet", FocusRules.isEcho(wrote, 0L))
+    }
+
     @Test
     fun theModeReadingOnWithNoBlock_isTurnedOff() {
         val step = FocusModePolicy.decide(FocusState.NONE, input(min(130), readsOn = true))
