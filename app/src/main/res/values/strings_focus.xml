@@ -11,6 +11,7 @@
     <string name="focus_card_switch">Silence the phone during planned blocks</string>
     <string name="focus_card_hint">Turns on Android\'s Do Not Disturb for each block, from its start whether or not you\'ve started it. Alarms, media, starred contacts and repeat callers get through, and so do this app\'s nudges. Turning it off from the Do Not Disturb tile ends it for that block.</string>
     <string name="focus_card_grey">Grey screen during blocks</string>
+    <string name="focus_card_grey_needs_grant">Grey screen: this phone needs a one-time grant from a computer:\n%1$s</string>
     <string name="focus_card_on_until">On until %1$s</string>
     <string name="focus_card_waiting">Off until the next block</string>
     <string name="focus_card_end">End for this block</string>

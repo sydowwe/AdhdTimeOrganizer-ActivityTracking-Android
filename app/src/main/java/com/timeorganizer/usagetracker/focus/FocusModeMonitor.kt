@@ -1,9 +1,13 @@
 package com.timeorganizer.usagetracker.focus
 
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import com.timeorganizer.usagetracker.data.local.AuthPreferences
 import com.timeorganizer.usagetracker.diag.DiagLog
 import com.timeorganizer.usagetracker.diag.DiagSource
@@ -43,8 +47,35 @@ object FocusModeMonitor {
 
     /** From `TimeOrganizerApp.onCreate`, before the nudges, so a block's mode is on before they look. */
     fun install(context: Context) {
-        appContext = context.applicationContext
+        val app = context.applicationContext
+        appContext = app
+        listenForFilterChanges(app)
         kick(context)
+    }
+
+    /**
+     * Android's Do Not Disturb filter changed (`ACTION_INTERRUPTION_FILTER_CHANGED`, delivered only to a receiver registered
+     * at run time, so it lives while the process does — the watcher keeps it through most blocks). Without the Modes API it
+     * is how the user's turn-off from the tile is heard at once, and the grey screen goes with it rather than at the next sync.
+     * The app's own changes come back here too and are ignored ([FocusRules.isEcho]).
+     */
+    private fun listenForFilterChanges(app: Context) {
+        try {
+            ContextCompat.registerReceiver(
+                app,
+                object : BroadcastReceiver() {
+                    override fun onReceive(context: Context, intent: Intent) {
+                        if (!FocusPreferences(context).enabled) return
+                        if (FocusRules.isEcho(System.currentTimeMillis(), FocusModeController.lastWriteMs)) return
+                        onBroadcast(context)
+                    }
+                },
+                IntentFilter(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        } catch (_: Exception) {
+            // The sync, the wake and opening the app still notice a change.
+        }
     }
 
     /** Decides again soon, off the caller's thread: a changed setting, the card shown. */
@@ -87,6 +118,7 @@ object FocusModeMonitor {
             val prefs = FocusPreferences(app)
             prefs.state = FocusState.NONE
             prefs.ruleId?.let { FocusModeController.set(app, it, on = false) }
+            Grayscale.reconcile(app, prefs, wantForBlock = null)
             scheduleWake(app, null)
         }
     }
@@ -169,6 +201,11 @@ object FocusModeMonitor {
 
         // The nudges and the timer push get through the mode only while it runs (decision 30-3); otherwise as before.
         Notifications.applyFocusBypass(app, running)
+
+        // The grey screen without the Modes API (decision 30-7): color correction, for the block the mode runs for. Where the
+        // Modes API exists the mode's own device effect does it (`FocusModeController.ensure`).
+        val greyFor = step.state.onForBlockId.takeIf { running && prefs.grey && !FocusModeController.supportsGrey }
+        Grayscale.reconcile(app, prefs, greyFor)
 
         // Prompt 24's decision log: codes only, as the prompt names them (`focus on` / `focus off` / `focus no-access`).
         val decision = when {

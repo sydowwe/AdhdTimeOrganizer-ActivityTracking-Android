@@ -45,6 +45,7 @@ import com.timeorganizer.usagetracker.focus.FocusModeController
 import com.timeorganizer.usagetracker.focus.FocusModeMonitor
 import com.timeorganizer.usagetracker.focus.FocusOff
 import com.timeorganizer.usagetracker.focus.FocusPreferences
+import com.timeorganizer.usagetracker.focus.Grayscale
 import com.timeorganizer.usagetracker.drift.DriftPreferences
 import com.timeorganizer.usagetracker.ignore.IgnoreStore
 import com.timeorganizer.usagetracker.ignore.IgnoredAppsActivity
@@ -393,7 +394,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         val grey = findViewById<MaterialSwitch>(R.id.swFocusGrey)
-        grey.visibility = if (FocusModeController.supportsGrey) View.VISIBLE else View.GONE
         grey.isChecked = focusPrefs.grey
         grey.setOnCheckedChangeListener { _, checked ->
             focusPrefs.grey = checked
@@ -428,6 +428,15 @@ class MainActivity : AppCompatActivity() {
         }
         line.text = text
         line.visibility = if (text == null) View.GONE else View.VISIBLE
+
+        // The grey screen: the mode's own effect (Modes API), or color correction once WRITE_SECURE_SETTINGS was granted over
+        // adb (decision 30-7); otherwise one line with the command. Read on every resume, so a grant made meanwhile shows.
+        val greyPossible = FocusModeController.supportsGrey || Grayscale.canWrite(this)
+        findViewById<View>(R.id.swFocusGrey).visibility = if (greyPossible) View.VISIBLE else View.GONE
+        val greyHint = findViewById<TextView>(R.id.tvFocusGreyHint)
+        greyHint.text = getString(R.string.focus_card_grey_needs_grant, Grayscale.GRANT_COMMAND)
+        greyHint.visibility = if (greyPossible) View.GONE else View.VISIBLE
+
         findViewById<View>(R.id.btnFocusAllow).visibility = if (status.off == FocusOff.NO_ACCESS) View.VISIBLE else View.GONE
         findViewById<View>(R.id.btnFocusEnd).visibility = if (status.onUntilMs != null) View.VISIBLE else View.GONE
     }

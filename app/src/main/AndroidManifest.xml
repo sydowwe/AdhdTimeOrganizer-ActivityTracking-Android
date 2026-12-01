@@ -44,6 +44,12 @@
     <!-- The focus mode (prompt 30): the app's own Do Not Disturb mode during planned blocks. The user grants the access
          itself on the system's page; declaring it only lets the app be listed there. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- The focus mode's grey screen where the phone has no Modes API (decision 30-7, the S23): Android's color correction set
+         to grayscale for a block. No app can ask for it; it is granted once from a computer:
+         adb shell pm grant com.timeorganizer.usagetracker android.permission.WRITE_SECURE_SETTINGS -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- The block countdown's status-bar chip (prompt 32, opt-in): Android 16's promoted notifications. A normal permission,
          granted at install; the user turns "Live Updates" off per app in the system's settings. Named in API 36.1, so not

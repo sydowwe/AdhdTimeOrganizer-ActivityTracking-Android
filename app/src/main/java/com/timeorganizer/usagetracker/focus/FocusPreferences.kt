@@ -1,5 +1,6 @@
 package com.timeorganizer.usagetracker.focus
 
+import android.annotation.SuppressLint
 import android.content.Context
 import com.timeorganizer.usagetracker.ramp.RampBlocks
 import com.timeorganizer.usagetracker.ramp.StartRampPreferences
@@ -60,6 +61,29 @@ class FocusPreferences(context: Context) {
             }.apply()
         }
 
+    /** The grey screen the app set through color correction (decision 30-7), and the user's own values to put back. */
+    var greyState: GreyState
+        get() = GreyState(
+            appliedForBlock = if (prefs.contains(KEY_GREY_APPLIED)) prefs.getLong(KEY_GREY_APPLIED, 0L) else null,
+            previousEnabled = prefs.getString(KEY_GREY_PREV_ENABLED, null),
+            previousMode = prefs.getString(KEY_GREY_PREV_MODE, null),
+            userOffForBlock = if (prefs.contains(KEY_GREY_USER_OFF)) prefs.getLong(KEY_GREY_USER_OFF, 0L) else null
+        )
+        @SuppressLint("ApplySharedPref")
+        set(value) {
+            // commit(): the user's own values must survive a kill right after the write that replaced them.
+            prefs.edit().apply {
+                remove(KEY_GREY_APPLIED)
+                remove(KEY_GREY_PREV_ENABLED)
+                remove(KEY_GREY_PREV_MODE)
+                remove(KEY_GREY_USER_OFF)
+                value.appliedForBlock?.let { putLong(KEY_GREY_APPLIED, it) }
+                value.previousEnabled?.let { putString(KEY_GREY_PREV_ENABLED, it) }
+                value.previousMode?.let { putString(KEY_GREY_PREV_MODE, it) }
+                value.userOffForBlock?.let { putLong(KEY_GREY_USER_OFF, it) }
+            }.commit()
+        }
+
     private fun flags(block: FocusBlock): Int = (if (block.isOptional) 1 else 0) or (if (block.isCritical) 2 else 0)
 
     private fun blocksFrom(text: String?): List<FocusBlock> =
@@ -82,5 +106,9 @@ class FocusPreferences(context: Context) {
         const val KEY_ON_UNTIL = "on_until"
         const val KEY_ENDED = "ended"
         const val KEY_KEPT = "kept"
+        const val KEY_GREY_APPLIED = "grey_applied_block"
+        const val KEY_GREY_PREV_ENABLED = "grey_prev_enabled"
+        const val KEY_GREY_PREV_MODE = "grey_prev_mode"
+        const val KEY_GREY_USER_OFF = "grey_user_off_block"
     }
 }

@@ -749,6 +749,17 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   screen, no own-state read, the switch hidden). **A missing method is an `Error`**: the controller's `guard` and the
   monitor's `evaluateSafely` also catch `LinkageError` (`missing-api` in the log), so the focus mode can't make the app
   unopenable again. **Any new platform call here: catch `LinkageError` too, and probe a flagged API before using it.**
+- **The grey screen without the Modes API (decision 30-7, the S23):** Android's own color correction set to grayscale
+  (`accessibility_display_daltonizer_enabled` = 1, `accessibility_display_daltonizer` = 0) while the mode runs for a block, through
+  `WRITE_SECURE_SETTINGS`, which no app can ask for: **granted once from a computer**,
+  `adb shell pm grant com.timeorganizer.usagetracker android.permission.WRITE_SECURE_SETTINGS` (it survives updates, not an
+  uninstall). Without it the switch is hidden and the card shows that command. `GreyRules` (pure, `GreyRulesTest`) keeps the
+  user's own values and puts them back exactly; never touches a color correction the user already has on (a color-blindness
+  filter); and grey turned off by hand during a block stays off for that block. State in `focus_mode` prefs, written with
+  `commit()`. Checked on the S23: those two keys turn SurfaceFlinger's color matrix grey. **An uninstall (or cleared data) while
+  grey leaves the screen grey** until color correction is turned off in Accessibility; a kill is put right by the next look.
+  Without the Modes API the user's turn-off from the tile is heard through `ACTION_INTERRUPTION_FILTER_CHANGED` (a run-time
+  receiver, `FocusModeMonitor.install`), so the grey goes at once.
 - **Seen on the S23 (One UI 7) only as that crash.** Unknown: whether One UI and MIUI (the Xiaomi, Android 13) show and honour an
   app's mode, whether they keep the channel's "override Do Not Disturb", and how late the wake comes.
 

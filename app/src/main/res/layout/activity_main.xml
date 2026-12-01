@@ -666,12 +666,21 @@
                     app:singleSelection="true"
                     app:selectionRequired="true" />
 
-                <!-- Android 15+ only: hidden below it. -->
+                <!-- Shown where the Modes API exists or WRITE_SECURE_SETTINGS was granted (decision 30-7); else the hint. -->
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/swFocusGrey"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/focus_card_grey"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvFocusGreyHint"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textIsSelectable="true"
+                    android:layout_marginTop="4dp"
                     android:visibility="gone" />
 
             </LinearLayout>
