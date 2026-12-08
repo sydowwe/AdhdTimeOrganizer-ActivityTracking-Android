@@ -120,5 +120,5 @@
   "receiptKnownRequest": { "code": "O-0123456789ABCDEF0123456789ABCDEF" },
   "receiptKnown": { "id": 12, "storeName": "TESCO STORES SR, a.s.", "chain": "Tesco", "transactionId": 340, "total": 90.19, "currency": "EUR" },
   "receiptScanRequest": { "code": "O-0123456789ABCDEF0123456789ABCDEF", "answer": "{\"returnValue\":0}" },
-  "receiptScanned": { "id": 12, "alreadyScanned": false, "transactionId": null, "storeName": "TESCO STORES SR, a.s.", "chain": "Tesco", "total": 90.19, "currency": "EUR" }
+  "receiptScanned": { "id": 12, "alreadyScanned": false, "transactionId": null, "storeName": "TESCO STORES SR, a.s.", "chain": "Tesco", "total": 90.19, "currency": "EUR", "shoppingItemsCompleted": 0 }
 }
