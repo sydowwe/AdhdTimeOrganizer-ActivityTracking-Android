@@ -68,7 +68,26 @@
     },
     "distractionPackages": ["com.instagram.android", "com.reddit.frontpage"],
     "timerRunning": false,
-    "nextWakeUpAt": "2026-10-19T06:00:00Z"
+    "nextWakeUpAt": "2026-10-19T06:00:00Z",
+    "nextActions": null
+  },
+  "nowFree": {
+    "silentReason": null,
+    "plan": {
+      "current": [],
+      "next": { "plannerTaskId": 8, "activityId": 15, "activityName": "Email", "startsAt": "2026-10-18T11:30:00Z", "endsAt": "2026-10-18T12:00:00Z", "inProgress": false, "isOptional": true, "isCritical": false, "lastStopNote": null }
+    },
+    "desktop": { "lastActiveAt": null, "isIdle": true, "recent": [], "plannedBreak": null },
+    "distractionPackages": [],
+    "timerRunning": false,
+    "nextWakeUpAt": "2026-10-19T06:00:00Z",
+    "nextActions": {
+      "freeUntil": "2026-10-18T11:30:00Z",
+      "items": [
+        { "todoListItemId": 512, "todoListId": 13, "title": "Call the insurer", "link": null, "estimate": { "hours": 0, "minutes": 15 }, "effort": "Low", "effortGuessed": false, "reasons": ["dueToday", "fitsTime"], "dueTime": { "hours": 17, "minutes": 0 }, "horizon": null },
+        { "todoListItemId": 520, "todoListId": 14, "title": "Categorize 14 transactions", "link": "/finance/inbox", "estimate": null, "effort": null, "effortGuessed": false, "reasons": ["horizon"], "dueTime": null, "horizon": { "text": "Today", "color": "#FF5252" } }
+      ]
+    }
   },
   "syncRequest": {
     "sessions": [
