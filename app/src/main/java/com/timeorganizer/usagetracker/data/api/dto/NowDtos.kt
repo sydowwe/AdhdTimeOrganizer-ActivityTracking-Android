@@ -15,8 +15,45 @@ data class TrackerNowResponse(
     /** A countdown or pomodoro is running. `null` from a server before prompt 10: unknown, never "no timer". */
     val timerRunning: Boolean? = null,
     /** The user's next wake-up, UTC (prompt 17): the planner day's own, else their default. `null` from an older server. */
-    val nextWakeUpAt: String? = null
+    val nextWakeUpAt: String? = null,
+    /**
+     * "Do this next" (prompt 43): up to three to-dos that fit the time free now. `null` is the one "say nothing", whatever the
+     * cause, and what an older server sends. Not a nudge, so [silentReason] doesn't hide it.
+     */
+    val nextActions: TrackerNowNextActionsDto? = null
 )
+
+data class TrackerNowNextActionsDto(
+    /** When the free time ends (the next block or the bed time), UTC; `null` when it is open-ended. */
+    val freeUntil: String?,
+    /** Best first. */
+    val items: List<TrackerNowNextActionDto?>?
+)
+
+data class TrackerNowNextActionDto(
+    val todoListItemId: Long,
+    val todoListId: Long,
+    /** User-authored: never log it. */
+    val title: String?,
+    /** A path of the web app where it is done instead of with a timer (`/finance/inbox`). */
+    val link: String?,
+    val estimate: HoursMinutesDto?,
+    /** `Low`, `Medium`, `High`, or `null`. */
+    val effort: String?,
+    val effortGuessed: Boolean = false,
+    /** At most two tokens, strongest first (`now/NextReason`). */
+    val reasons: List<String?>?,
+    /** The time it is due by on the user's clock, only with the reason `dueToday`. */
+    val dueTime: HoursMinutesDto?,
+    /** Its priority in the user's words, only with the reason `horizon`. */
+    val horizon: TrackerNowHorizonDto?
+)
+
+/** The server's shape for both a duration and a time of day. */
+data class HoursMinutesDto(val hours: Int, val minutes: Int)
+
+/** The wire has a `color` too; the phone doesn't show it. [text] is user-authored: never log it. */
+data class TrackerNowHorizonDto(val text: String?)
 
 data class TrackerNowPlanDto(
     /** The open foreground blocks covering now, earliest first. */

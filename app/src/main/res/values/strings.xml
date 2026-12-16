@@ -223,13 +223,31 @@
     <string name="pause_tile_added">The Pause tracking tile is in Quick Settings</string>
     <string name="btn_pause_add_tile">Add the tile</string>
     <string name="widget_today_label">Phone today</string>
-    <string name="widget_today_description">Today\'s time on this phone, its top apps and the block planned now</string>
+    <string name="widget_today_description">Today\'s time on this phone, its top apps, and the block planned now or a to-do that fits</string>
     <string name="widget_this_phone">this phone today</string>
     <string name="widget_total_unknown">–</string>
     <string name="widget_app_row">%1$s · %2$s</string>
     <string name="widget_block_now">now: %1$s until %2$s</string>
     <string name="widget_paused">Paused %1$s</string>
     <string name="widget_no_usage_access">Usage access is off</string>
+    <string name="widget_fits_now">Fits now: %1$s</string>
+
+    <!-- Do this next (prompt 43): the status screen's card. The effort words are the web's. Nothing here says how late or how often. -->
+    <string name="next_card_title">Do this next</string>
+    <string name="next_card_hint">Tap one to open it in the web app</string>
+    <string name="next_effort_low">Light</string>
+    <string name="next_effort_medium">Medium</string>
+    <string name="next_effort_high">Heavy</string>
+    <string name="next_effort_guessed">%1$s (guess)</string>
+    <string name="next_due_passed">Past its date</string>
+    <string name="next_due_today">Due today</string>
+    <string name="next_due_today_by">Due today by %1$s</string>
+    <string name="next_due_tomorrow">Due tomorrow</string>
+    <string name="next_due_this_week">Due this week</string>
+    <string name="next_matches_energy">Matches your energy</string>
+    <string name="next_fits_time">Fits your time</string>
+    <string name="next_quick_win">Quick win</string>
+    <string name="next_already_started">Already started</string>
 
     <!-- Push from the server (prompt 22): one channel per kind of thing. Which kinds come at all is set in the web app's
          notification settings, the "Phone app" column. -->

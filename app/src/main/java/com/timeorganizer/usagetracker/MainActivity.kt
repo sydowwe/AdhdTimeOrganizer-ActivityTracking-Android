@@ -55,6 +55,7 @@ import com.timeorganizer.usagetracker.loops.LoopPolicy
 import com.timeorganizer.usagetracker.loops.LoopPreferences
 import com.timeorganizer.usagetracker.mapping.MappedAppsActivity
 import com.timeorganizer.usagetracker.now.KeptDistractions
+import com.timeorganizer.usagetracker.now.NowClient
 import com.timeorganizer.usagetracker.notify.Notifications
 import com.timeorganizer.usagetracker.pause.PauseDialog
 import com.timeorganizer.usagetracker.pause.PauseNotifier
@@ -72,6 +73,7 @@ import com.timeorganizer.usagetracker.review.ReviewPreferences
 import com.timeorganizer.usagetracker.sync.SyncEngine
 import com.timeorganizer.usagetracker.sync.SyncReport
 import com.timeorganizer.usagetracker.sync.SyncState
+import com.timeorganizer.usagetracker.today.NextActionsCard
 import com.timeorganizer.usagetracker.today.TodayWidget
 import com.timeorganizer.usagetracker.today.TotalsCompareActivity
 import com.timeorganizer.usagetracker.today.TotalsReader
@@ -261,7 +263,16 @@ class MainActivity : AppCompatActivity() {
         updateCountdownChipCard()
         updateUpdateLine()
         updateTodayTotals()
+        updateNextActions()
         checkBackendHealth()
+    }
+
+    /** "Do this next" (prompt 43), asked afresh each time the screen opens; hidden with nothing to offer, offline included. */
+    private fun updateNextActions() {
+        lifecycleScope.launch {
+            val suggested = withContext(Dispatchers.IO) { NowClient.get()?.suggested }
+            NextActionsCard.show(findViewById(R.id.cardNextActions), suggested)
+        }
     }
 
     /**

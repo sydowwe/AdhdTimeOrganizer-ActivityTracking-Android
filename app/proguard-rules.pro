@@ -7,6 +7,7 @@
 -keep class com.timeorganizer.usagetracker.ignore.PendingIgnoreOp { *; }
 -keep enum com.timeorganizer.usagetracker.ignore.IgnoreOpKind { *; }
 -keep class com.timeorganizer.usagetracker.today.KeptBlock { *; }
+-keep class com.timeorganizer.usagetracker.today.KeptNextAction { *; }
 -keep class com.timeorganizer.usagetracker.watch.CountdownBlock { *; }
 -keep class com.timeorganizer.usagetracker.charge.ChargeMonitor$Stored { *; }
 -keep class com.timeorganizer.usagetracker.charge.OpenCharge { *; }

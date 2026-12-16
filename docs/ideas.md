@@ -112,6 +112,10 @@ which keeps only about the last run, and keeps its own blocks from `/now`. The "
 lengths while recording and resumes at once while paused; a long press on either tile opens the status screen. See *Widget
 and pause tile* in `CLAUDE.md`; decisions in the server repo's `review/androidTrackerPrompts/decisions.md` → 19.
 
+**Added 2026-12-16 (prompt 43, tasks gaps G1-7).** With nothing planned, the line says *"Fits now: Call the insurer"*, and the status
+screen has a "Do this next" card with up to three to-dos, each opening the web app, which starts the timer. The server picks them
+(`/now`'s `nextActions`). Decisions 43.
+
 **Not built, still open.**
 - **An all-devices number** ("today: 6 h 40 m, all devices"). `activity-tracking/unified/*` refuses a tracker token, so it needs
   a new `[AllowAndroidTracker]` route on `UnifiedSpan` under `tracker/android/*`, with token tests in both directions and a

@@ -64,8 +64,16 @@ data class NowFacts(
     /** The user's next morning (prompt 17's "until morning"); `null` from a server before it, or unreadable. */
     val nextWakeUpMs: Long? = null,
     /** The break the user last started on the desktop; `null` with none, from an older server, or unreadable. */
-    val deskBreak: DeskBreak? = null
+    val deskBreak: DeskBreak? = null,
+    /** "Do this next" as the server sent it; `null` is "say nothing". What is shown is [suggested]. */
+    val nextActions: NextActions? = null
 ) {
+    /**
+     * The suggestions the widget and the status screen show (prompt 43): none while a timer runs, because the user is already
+     * doing something; an unknown timer counts as none running. Not held by [silent]: it is something to look at, not a nudge.
+     */
+    val suggested: NextActions? get() = nextActions.takeUnless { timerRunning == true }
+
     companion object {
         fun from(response: TrackerNowResponse): NowFacts {
             val desktop = response.desktop
@@ -87,7 +95,8 @@ data class NowFacts(
                     val startMs = ReviewText.instantMs(b.startedAt)
                     val endMs = ReviewText.instantMs(b.plannedEndAt)
                     if (startMs != null && endMs != null) DeskBreak(startMs, endMs, b.isOver) else null
-                }
+                },
+                nextActions = NextActions.from(response.nextActions)
             )
         }
 

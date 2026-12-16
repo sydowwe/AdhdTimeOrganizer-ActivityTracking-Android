@@ -1,6 +1,7 @@
 package com.timeorganizer.usagetracker.push
 
 import com.google.gson.JsonParser
+import com.timeorganizer.usagetracker.util.WebAppLink
 
 /**
  * One notification the server pushed (prompt 22), read from FCM's data fields — the server's `NativePushMessage`, its wire
@@ -22,12 +23,9 @@ data class PushMessage(
 
     /**
      * Where a tap goes: the web app at the producer's route, else its root. A route that isn't a plain path on the web app
-     * (`//host`, `https:`) is ignored — a notification must never open another site.
+     * (`//host`, `https:`) is ignored — a notification must never open another site ([WebAppLink]).
      */
-    fun openUrl(webAppRoot: String): String {
-        val path = url?.takeIf { it.startsWith("/") && !it.startsWith("//") }?.removePrefix("/") ?: return webAppRoot
-        return webAppRoot + path
-    }
+    fun openUrl(webAppRoot: String): String = WebAppLink.of(webAppRoot, url) ?: webAppRoot
 
     companion object {
         /**

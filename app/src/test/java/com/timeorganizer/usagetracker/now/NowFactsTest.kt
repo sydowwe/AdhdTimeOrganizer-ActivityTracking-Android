@@ -10,9 +10,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalTime
 
 /**
- * `/now` through the app's DTOs and [NowFacts], from the `now` entry of the shared wire sample (the server's
+ * `/now` through the app's DTOs and [NowFacts], from the `now` and `nowFree` entries of the shared wire sample (the server's
  * `AndroidTrackerWireSampleTests` checks its live route against the same file). A renamed field reads as absent: a
  * desk that is never idle, a block that is never planned, and no break would ever start.
  */
@@ -135,6 +136,103 @@ class NowFactsTest {
         assertTrue("no desk part is an idle desk with nothing to come back to", facts.deskIdle)
         assertNull(facts.deskWork)
     }
+
+    // ---- do this next (prompt 43) -------------------------------------------------------------------------------
+
+    @Test
+    fun theNowFreeSample_readsBothSuggestions() {
+        val facts = NowFacts.from(gson.fromJson(samples["nowFree"], TrackerNowResponse::class.java))
+
+        assertEquals(
+            NextActions(
+                ms("2026-10-18T11:30:00Z"),
+                listOf(
+                    NextAction(
+                        512, 13, "Call the insurer", link = null, estimateMinutes = 15, effort = NextEffort.LOW,
+                        reasons = listOf(NextReason.DUE_TODAY, NextReason.FITS_TIME), dueTime = LocalTime.of(17, 0)
+                    ),
+                    NextAction(
+                        520, 14, "Categorize 14 transactions", link = "/finance/inbox", reasons = listOf(NextReason.HORIZON),
+                        horizonText = "Today"
+                    )
+                )
+            ),
+            facts.nextActions
+        )
+        assertEquals(facts.nextActions, facts.suggested)
+    }
+
+    @Test
+    fun theNowSample_andAnOlderServer_suggestNothing() {
+        assertNull(NowFacts.from(gson.fromJson(samples["now"], TrackerNowResponse::class.java)).nextActions)
+        assertNull(parse("""{"timerRunning":false}""").nextActions)
+    }
+
+    @Test
+    fun aSuggestionWithoutAnIdAListOrATitle_costsOnlyItself() {
+        val facts = suggesting(
+            """null, {"todoListId":1,"title":"No id"}, {"todoListItemId":1,"title":"No list"}, {"todoListItemId":2,"todoListId":1},
+              {"todoListItemId":3,"todoListId":1,"title":"  "}, {"todoListItemId":4,"todoListId":1,"title":"Call\n the insurer"}"""
+        )
+
+        assertEquals(listOf(NextAction(4, 1, "Call the insurer")), facts.nextActions?.items)
+        assertNull("none left is nothing to say", suggesting("""{"todoListId":1,"title":"No id"}""").nextActions)
+        assertNull(suggesting("").nextActions)
+    }
+
+    @Test
+    fun openEndedTime_hasNoEnd_butAnUnreadableOneIsNoAnswer() {
+        val openEnded = suggesting(item(), freeUntil = "null").nextActions
+
+        assertEquals(1, openEnded?.items?.size)
+        assertNull(openEnded?.freeUntilMs)
+        assertNull("read as open-ended it would stay up until midnight", suggesting(item(), freeUntil = "\"soon\"").nextActions)
+    }
+
+    @Test
+    fun whatThePhoneDoesNotKnow_isLeftOut_neverShownRaw() {
+        val read = suggesting(item(""""effort":"Huge","reasons":["somethingNew",null,"horizon","quickWin"],"dueTime":{"hours":25,"minutes":0}"""))
+            .nextActions!!.items.single()
+
+        assertNull(read.effort)
+        assertEquals("a priority without words has nothing to say", listOf(NextReason.QUICK_WIN), read.reasons)
+        assertNull(read.dueTime)
+    }
+
+    @Test
+    fun everyReasonOfTheServer_isKnown() {
+        // Core's NextActionReason, read 2026-12-16.
+        assertEquals(
+            listOf("duePassed", "dueToday", "dueTomorrow", "dueThisWeek", "horizon", "matchesEnergy", "fitsTime", "quickWin", "alreadyStarted"),
+            NextReason.entries.map { it.token }
+        )
+    }
+
+    @Test
+    fun aRunningTimer_hidesTheSuggestions_anUnknownOneOrAQuietHourDoesNot() {
+        assertNull(suggesting(item(), rest = ""","timerRunning":true""").suggested)
+        assertEquals(1, suggesting(item()).suggested?.items?.size)
+        assertEquals(1, suggesting(item(), rest = ""","timerRunning":false,"silentReason":"QuietHours"""").suggested?.items?.size)
+    }
+
+    @Test
+    fun aTapOpensTheItemsOwnPage_elseItsListWithTheStart() {
+        val root = "https://test.adhdtimeorganizer.com/"
+        val toDo = NextAction(512, 13, "Call the insurer")
+        val onItsList = "https://test.adhdtimeorganizer.com/todo-list/13?item=512&start=1"
+
+        assertEquals(onItsList, toDo.openUrl(root))
+        assertEquals("https://test.adhdtimeorganizer.com/finance/inbox", toDo.copy(link = "/finance/inbox").openUrl(root))
+        listOf("//evil.example/x", "https://evil.example/", "javascript:alert(1)", "finance/inbox", "").forEach { link ->
+            assertEquals(link, onItsList, toDo.copy(link = link).openUrl(root))
+        }
+    }
+
+    private fun item(more: String? = null) =
+        """{"todoListItemId":1,"todoListId":2,"title":"X"${more?.let { ",$it" }.orEmpty()}}"""
+
+    private fun suggesting(items: String, freeUntil: String = "\"2026-10-18T11:30:00Z\"", rest: String = "") =
+        parse("""{"nextActions":{"freeUntil":$freeUntil,"items":[$items]}$rest}""")
 
     private fun ms(instant: String) = ReviewText.instantMs(instant)!!
 }

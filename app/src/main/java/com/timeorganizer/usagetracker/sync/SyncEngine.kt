@@ -424,8 +424,8 @@ class SyncEngine(context: Context) {
          * open break: it names the previous person's activity. So is the kept distraction list (the chime's ticks stay:
          * they are this phone's). So are the loops the loop check saw (the apps that don't count stay, for the same reason),
          * the start ramp's blocks and its wake (its switch and "which blocks" stay), the drift nudge's block, and the daily
-         * limits' figures, settled stages and unsent claims (their switch stays), and the planner blocks the widget keeps (its
-         * total stays: it is this phone's). So are the
+         * limits' figures, settled stages and unsent claims (their switch stays), and the planner blocks and the to-do the widget
+         * keeps (its total stays: it is this phone's). So are the
          * thoughts quick capture still holds: they were meant for the previous account's to-dos. Otherwise the ones captured
          * while signed out go now.
          */

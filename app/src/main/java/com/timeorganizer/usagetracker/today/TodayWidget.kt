@@ -17,7 +17,6 @@ import com.timeorganizer.usagetracker.diag.DiagSource
 import com.timeorganizer.usagetracker.ignore.IgnoreStore
 import com.timeorganizer.usagetracker.now.NowClient
 import com.timeorganizer.usagetracker.pause.PauseNotifier
-import com.timeorganizer.usagetracker.pause.PauseRange
 import com.timeorganizer.usagetracker.pause.Pauses
 import com.timeorganizer.usagetracker.review.ReviewText
 import com.timeorganizer.usagetracker.sync.SyncLimits
@@ -36,16 +35,16 @@ import java.time.ZoneId
 import java.util.Date
 
 /**
- * Draws the "Phone today" widget (prompt 19): [TodaySummary] from the usage log, the block [WidgetPlan] keeps, or the pause
- * going now. A tap opens the status screen.
+ * Draws the "Phone today" widget (prompt 19): [TodaySummary] from the usage log, and [WidgetPlan]'s line: the pause going now,
+ * the block planned now, or the to-do that fits now (prompt 43). A tap opens the status screen, on that line too.
  *
  * **When it draws.** After every sync run, which alone asks `/now` ([afterSync]); on a pause starting or ending; and at the
- * next moment the text would be wrong (a block's start or end, a pause's end, midnight), on one inexact alarm. The alarm is
- * `RTC`, not a wake-up: it comes when the phone is next awake, which is when the widget can be seen. So the total can be up to
- * a sync old, but a block or a day never outlives its end.
+ * next moment the text would be wrong (a block's start or end, the to-do no longer fitting, a pause's end, midnight), on one
+ * inexact alarm. The alarm is `RTC`, not a wake-up: it comes when the phone is next awake, which is when the widget can be seen.
+ * So the total can be up to a sync old, but a block, a to-do or a day never outlives its end.
  *
  * With no widget on the home screen it does nothing at all: no read, no `/now`, no alarm. It never throws into its callers and
- * logs nothing: package and activity names are personal.
+ * logs nothing: package names, activity names and titles are personal.
  */
 object TodayWidget {
 
@@ -64,10 +63,10 @@ object TodayWidget {
         scope.launch { refresh(app) }
     }
 
-    /** An account switch: the blocks were the previous person's plan. */
+    /** An account switch: the blocks and the to-do were the previous person's. */
     suspend fun reset(context: Context) {
         val app = context.applicationContext
-        mutex.withLock { TodayPreferences(app).blocks = emptyList() }
+        mutex.withLock { TodayPreferences(app).clear() }
         refresh(app)
     }
 
@@ -86,22 +85,29 @@ object TodayWidget {
         val manager = AppWidgetManager.getInstance(app) ?: return
         val ids = manager.getAppWidgetIds(ComponentName(app, TodayWidgetProvider::class.java))
         if (ids.isEmpty()) {
-            prefs.blocks = emptyList()
+            prefs.clear()
             lookAgainAt(app, null)
             return
         }
 
         val nowMs = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
-        // Signed out, a plan is nobody's. Offline, the last one heard stands: its blocks end by themselves.
-        if (!AuthPreferences.get(app).isLoggedIn) prefs.blocks = emptyList()
-        else if (ask) NowClient.get(nowMs)?.let { prefs.blocks = WidgetPlan.keep(it) }
+        val nextDayStartMs = TodaySummary.nextDayStartMs(nowMs, zone)
+        // Signed out, a plan is nobody's. Offline, the last one heard stands: its blocks and its to-do end by themselves.
+        if (!AuthPreferences.get(app).isLoggedIn) prefs.clear()
+        else if (ask) NowClient.get(nowMs)?.let {
+            prefs.blocks = WidgetPlan.keep(it)
+            prefs.next = WidgetPlan.keepNext(it, nextDayStartMs)
+        }
 
         val blocks = prefs.blocks
+        val next = prefs.next
         val pause = Pauses.active(app, nowMs)
-        manager.updateAppWidget(ids, views(app, summary(app, nowMs, zone), pause, WidgetPlan.current(blocks, nowMs)))
+        val summary = summary(app, nowMs, zone)
+        val line = WidgetPlan.line(hasUsageAccess = summary != null, pause, blocks, next, nowMs)
+        manager.updateAppWidget(ids, views(app, summary, line))
         DiagLog.record(app, DiagSource.WIDGET, if (ask) "drawn:after-sync" else "drawn", nowMs)
-        lookAgainAt(app, WidgetPlan.nextRefreshMs(blocks, pause, TodaySummary.nextDayStartMs(nowMs, zone), nowMs))
+        lookAgainAt(app, WidgetPlan.nextRefreshMs(blocks, next, pause, nextDayStartMs, nowMs))
     }
 
     /** `null` with usage access off: nothing can be read, and "0 m" would be a lie. */
@@ -118,7 +124,7 @@ object TodayWidget {
         }
     }
 
-    private fun views(app: Context, summary: TodaySummary?, pause: PauseRange?, block: KeptBlock?): RemoteViews {
+    private fun views(app: Context, summary: TodaySummary?, line: WidgetLine?): RemoteViews {
         val views = RemoteViews(app.packageName, R.layout.widget_today)
         views.setOnClickPendingIntent(R.id.widgetRoot, openApp(app))
         views.setTextViewText(
@@ -138,13 +144,14 @@ object TodayWidget {
 
         views.show(
             R.id.widgetLine,
-            when {
-                summary == null -> app.getString(R.string.widget_no_usage_access)
-                pause != null -> app.getString(R.string.widget_paused, PauseNotifier.until(app, pause))
-                block != null -> app.getString(
-                    R.string.widget_block_now, block.name, DateFormat.getTimeFormat(app).format(Date(block.endMs))
+            when (line) {
+                WidgetLine.NoUsageAccess -> app.getString(R.string.widget_no_usage_access)
+                is WidgetLine.Paused -> app.getString(R.string.widget_paused, PauseNotifier.until(app, line.pause))
+                is WidgetLine.BlockNow -> app.getString(
+                    R.string.widget_block_now, line.block.name, DateFormat.getTimeFormat(app).format(Date(line.block.endMs))
                 )
-                else -> null
+                is WidgetLine.FitsNow -> app.getString(R.string.widget_fits_now, line.title)
+                null -> null
             }
         )
         return views

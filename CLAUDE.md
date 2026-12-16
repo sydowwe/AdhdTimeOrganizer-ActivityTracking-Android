@@ -48,7 +48,8 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `mapping/MappingRules.kt`, `mapping/MappingOutcome.kt`, `mapping/MappedAppsList.kt` | **Pure.** App categories, the "+ New activity" rules (name check, defaults, the three-way flag), the picker's filter; a mapping call's answer → what the screen does; the "Mapped apps" rows and "Add app"'s list |
 | `mapping/MappingCalls.kt`, `mapping/MappingDialogs.kt` | The calls and the problem body; the one `ActivityPicker`, `NewActivityDialog`, `AppCategoryLinksDialog`, `BackfillConfirm` |
 | `mapping/MappedAppsActivity.kt` | "Mapped apps": change / unlink / distraction per mapping, "Add app", "App categories" |
-| `now/NowFacts.kt` | **Pure.** `GET tracker/android/now` as the nudges read it: silence, the blocks covering now (with their activity) and the next, the desk's last minute, idle, its busiest named work |
+| `now/NowFacts.kt` | **Pure.** `GET tracker/android/now` as the nudges read it: silence, the blocks covering now (with their activity) and the next, the desk's last minute, idle, its busiest named work; `suggested`, the to-dos to show |
+| `now/NextActions.kt` | **Pure.** "Do this next" (prompt 43): `/now`'s up to three to-dos, what each needs to be read at all, the effort and reason tokens the phone knows, where a tap goes |
 | `now/NowClient.kt` | The one `/now` reader: in-memory answer reused 30 s, then `If-None-Match` → `304` |
 | `now/KeptDistractions.kt` | `/now`'s distraction packages kept in prefs for a restart offline; shared by the chime and the drift nudge |
 | `drift/DriftPolicy.kt` | **Pure.** The drift nudge: the distraction apps' time in front inside a block (30 s grace, a minute's gap pauses it) → nudge / hold / withdraw; the buttons; how long to watch; sittings from the log |
@@ -79,8 +80,9 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `pause/PauseClipper.kt`, `pause/PausePolicy.kt` | **Pure.** Pause tracking (prompt 17): what a pause takes out of a read (sessions clipped, the rest dropped, no cursor moved), the daily limits' sittings without it; where each length ends, the morning, when the notification shows, when a paused phone sends an empty sync |
 | `pause/Pauses.kt`, `pause/PauseNotifier.kt`, `pause/PauseActionReceiver.kt`, `pause/PausePreferences.kt` | The pauses in `outbox.db` (start, Resume, the morning from `/now`); "Tracking paused until …" with **Resume**; the kept morning, the notification's state, the last heartbeat |
 | `pause/PauseTileService.kt`, `pause/PauseChoiceActivity.kt`, `pause/PauseDialog.kt` | The "Pause tracking" Quick Settings tile; the translucent screen its tap opens; the four lengths, shared with the status card |
-| `today/TodaySummary.kt`, `today/WidgetPlan.kt` | **Pure.** This phone's time today from the usage log (day bounds in the device's zone, the total, the top apps); which kept block is current, when the widget goes stale |
-| `today/TodayWidget.kt`, `today/TodayWidgetProvider.kt`, `today/TodayPreferences.kt` | Draws the "Phone today" widget (after a sync, on a pause, on its alarm); the system's and the alarm's entry point; the kept planner blocks |
+| `today/TodaySummary.kt`, `today/WidgetPlan.kt` | **Pure.** This phone's time today from the usage log (day bounds in the device's zone, the total, the top apps); what the widget keeps from `/now`, what its line says, when it goes stale |
+| `today/TodayWidget.kt`, `today/TodayWidgetProvider.kt`, `today/TodayPreferences.kt` | Draws the "Phone today" widget (after a sync, on a pause, on its alarm); the system's and the alarm's entry point; the kept planner blocks and the kept to-do |
+| `today/NextActionsCard.kt` | The status screen's "Do this next" card (prompt 43): its rows, their words, the tap |
 | `today/TotalsComparison.kt` | **Pure.** Ours against Android's own figures (prompt 20): which daily bucket is Android's day (`AndroidDay`), the rows, why a row may differ (`RowNote`), which gaps are flagged |
 | `today/TotalsReader.kt`, `today/TotalsCompareActivity.kt` | Reads both sides over the same stretch; the "Counted vs Android" screen, the status screen's "Today" line, the Digital Wellbeing shortcut (`WellbeingShortcut`) |
 | `ignore/IgnoredPackages.kt`, `ignore/IgnoredAppsList.kt` | **Pure.** `IgnoreState`: the server's rules + pending ignores → what the phone drops, every transition, the 7-day expiry; `IgnoreCallOutcome`; `OutboxPurge`; the screen's rows |
@@ -93,6 +95,7 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `diag/DiagLog.kt`, `diag/DiagnosticsReader.kt`, `diag/DiagnosticsActivity.kt` | Where the log and the reports are kept (`diagnostics` prefs); gathering the export's facts; the "Diagnostics" screen and **Copy diagnostics** |
 | `util/InstalledApps.kt` | Labels, icons, launcher entries and the home apps from `PackageManager`, within what `<queries>` makes visible |
 | `util/Tiles.kt` | `openAndCollapse`: what both tiles do with a tap, with API 34's `PendingIntent` branch |
+| `util/WebAppLink.kt` | **Pure.** A path the server sent → a page of the web app, or nothing: never another site. The one rule for it (a push's tap, a suggestion's `link`) |
 | `worker/UsageSyncWorker.kt`, `TimeOrganizerApp.kt` | WorkManager entry point; periodic + "Sync Now" scheduling, the sync on leaving the app |
 | `LoginActivity.kt`, `MainActivity.kt` | Password or Google sign-in, then 2FA; status screen (red banner while usage access is off, amber while setup is unfinished) |
 | `auth/GoogleSignIn.kt` | Credential Manager's "Sign in with Google" → the ID token the server verifies |
@@ -533,8 +536,15 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   matcher, no planner, no idle rule.
 - **Read through `NowClient` and `NowFacts`, nowhere else.** One answer is reused for 30 s (the server's `max-age`), then
   asked for again with its `ETag`: an unchanged day is a `304`. In memory only, cleared on an account switch. An unreadable
-  field is absent, never guessed (an unparsable block is no plan). Pinned by the `now` entry of the wire sample
+  field is absent, never guessed (an unparsable block is no plan). Pinned by the `now` and `nowFree` entries of the wire sample
   (`NowFactsTest`).
+- **"Do this next" (`nextActions`, prompt 43, 2026-12-16)** is not a nudge: up to three to-dos that fit the time free now, for the
+  widget's line and the status screen's card, and nothing is ever posted from it. **Null is the one "say nothing"** (a block on, the
+  night, an away day, nothing that fits, an older server); the wire doesn't say which. `silentReason` doesn't hide it (the server's
+  owner decision: quiet hours and "absent" still show it). **Read `NowFacts.suggested`, not `nextActions`**: it is empty while a
+  timer runs, and an unknown timer counts as none. An item without an id, a list or a title costs only itself; an unreadable
+  `freeUntil` costs the whole answer, or it would read as open-ended and stay up until midnight. An unknown reason or effort is
+  skipped, never shown raw. The server's `matchesEnergy` and `quickWin` come once Health tells it the energy, with no change here.
 - **The distraction packages are also kept in prefs** (`KeptDistractions`, since prompt 08; the chime kept its own copy
   before, taken over on the first read), so a restart offline still knows them. Refreshed after each sync while the chime
   is on, and by every drift evaluation that got an answer; cleared on an account switch.
@@ -1017,7 +1027,15 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   under it, and the top 3 apps. A tap opens the status screen. **This phone only**: an all-devices total needs a new
   tracker route, because `activity-tracking/unified/*` refuses a tracker token (decision 19-3; `docs/ideas.md` #3).
 - **The line** says one thing, first match wins: "Usage access is off" (the total shows "–"), "Paused until 15:00", "now: Thesis
-  until 11:30", or nothing.
+  until 11:30", "Fits now: Call the insurer" (prompt 43), or nothing. A tap on it is the widget's one tap: the status screen.
+- **"Fits now" is the first suggestion only, and ends when it stops fitting** (decision 43-1): its estimate before the free time
+  ends, as the server itself drops it then; without an estimate when the free time ends; in open-ended time at the next local
+  midnight. A to-do done, or a timer started, since the last sync shows until the next one.
+- **The status screen's "Do this next" card** (prompt 43), under "Today: … counted": up to three rows, each with estimate, effort
+  ("(guess)" when the server guessed it) and up to two reasons, asked through `NowClient` on every resume; no card with nothing to
+  offer, offline included. **A tap opens the web app**: the item's own `link`, else
+  `todo-list/<list>?item=<id>&start=1`, the one link that starts a to-do. The web starts the timer; the phone calls no write route.
+  "Past its date" is said without red or how long ago; the priority's colour isn't shown; no counts.
 - **The figures come from the usage log, not the outbox (decision 19-1):** the outbox holds only about the last run, because
   sent rows are pruned behind the cursor. `TodaySummary` applies what the sync applies — `SessionBuilder`, `forOutbox`,
   `PauseClipper`, the 5 s floor — so it matches the dashboards and may differ from Digital Wellbeing. The app in front counts up to
@@ -1025,11 +1043,13 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   day: a read from midnight never sees the resume of a sitting crossing it (a sitting over 6 h long and still going is missed).
 - **When it draws (decision 19-5):** after every sync run, the only draw that asks `/now`; on a pause starting or ending; on a
   sign-out from the status screen; and on one inexact `setAndAllowWhileIdle(RTC)` alarm at the next moment its text is wrong (a
-  block's start or end, a pause's end, local midnight). `RTC`, not a wake-up: it comes when the phone is next awake. A boot
-  redraws it through `onUpdate`. **The total can be up to a sync old**; a block or a day never outlives its end. With no widget
+  block's start or end, the to-do no longer fitting, a pause's end, local midnight). `RTC`, not a wake-up: it comes when the phone is
+  next awake. A boot redraws it through `onUpdate`. **The total can be up to a sync old**; a block, a to-do or a day never outlives its
+  end. With no widget
   placed nothing runs at all. The first one placed asks for a sync, since no block was kept before it.
-- **The blocks are the widget's own** (`TodayPreferences`): `NowClient` holds its answer in memory for 30 s, so the blocks covering
-  now and the next are kept in prefs, which is what lets a block's start show offline. They hold activity names: never logged,
+- **The blocks and the to-do are the widget's own** (`TodayPreferences`): `NowClient` holds its answer in memory for 30 s, so the blocks
+  covering now and the next, and the first suggestion with its end, are kept in prefs, which is what lets a block's start show
+  offline. They hold activity names and a to-do's title: never logged,
   **cleared on an account switch** (`TodayWidget.reset`) and on a sign-out, and when the last widget goes. The total stays: it is
   this phone's.
 - **The "Pause tracking" tile (decision 19-4):** while recording, a tap opens the four lengths over the app in front
@@ -1041,8 +1061,8 @@ tasks race to write its new schema file. The file is fine once one of them has; 
 - **A long press on either tile opens the status screen** (`QS_TILE_PREFERENCES` on `MainActivity`). The filter is per package,
   so the Capture tile got it too; before, it opened the system's app info.
 - The pause card has **"Add the tile"** on Android 13+, like Quick capture's.
-- **Not seen on a device**: the widget, the tile and the long press have only been built, and the owner's phone has its own
-  shade (MIUI).
+- **Not seen on a device**: the widget, its "Fits now" line, the "Do this next" card, the tile and the long press have only been built,
+  and the owner's phone has its own shade (MIUI).
 
 ### Counted vs Android (prompt 20, 2026-11-24)
 - **What it is:** a card at the top of the status screen, always shown while it can be read — *"Today: 2 h 18 m counted ·
@@ -1234,6 +1254,8 @@ tasks race to write its new schema file. The file is fine once one of them has; 
   is every app the person used.
 - Package names and app labels are personal (they say what someone does on their phone); don't log them either. So is
   which apps notify and when (prompt 15): never logged, and a notification's text is never read at all.
+- A suggested to-do's title and its priority's text (prompt 43) are the user's own words: never in a log, the decision log or a
+  notification.
 
 ### Device identity
 - `deviceId` is kept once stored. New installs use `"android-" + ANDROID_ID` (stable across reinstall, scoped to
