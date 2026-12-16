@@ -243,7 +243,7 @@
     <string name="next_due_today">Due today</string>
     <string name="next_due_today_by">Due today by %1$s</string>
     <string name="next_due_tomorrow">Due tomorrow</string>
-    <string name="next_due_this_week">Due this week</string>
+    <string name="next_due_this_week">Due within a week</string>
     <string name="next_matches_energy">Matches your energy</string>
     <string name="next_fits_time">Fits your time</string>
     <string name="next_quick_win">Quick win</string>
