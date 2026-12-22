@@ -139,5 +139,22 @@
   "receiptKnownRequest": { "code": "O-0123456789ABCDEF0123456789ABCDEF" },
   "receiptKnown": { "id": 12, "storeName": "TESCO STORES SR, a.s.", "chain": "Tesco", "transactionId": 340, "total": 90.19, "currency": "EUR" },
   "receiptScanRequest": { "code": "O-0123456789ABCDEF0123456789ABCDEF", "answer": "{\"returnValue\":0}" },
-  "receiptScanned": { "id": 12, "alreadyScanned": false, "transactionId": null, "storeName": "TESCO STORES SR, a.s.", "chain": "Tesco", "total": 90.19, "currency": "EUR", "shoppingItemsCompleted": 0 }
+  "receiptScanned": { "id": 12, "alreadyScanned": false, "transactionId": null, "storeName": "TESCO STORES SR, a.s.", "chain": "Tesco", "total": 90.19, "currency": "EUR", "shoppingItemsCompleted": 0 },
+  "healthToday": {
+    "day": "2027-01-10",
+    "medications": [
+      { "id": 4, "name": "Ibuprofen", "slots": [] },
+      { "id": 3, "name": "Morning pill", "slots": [
+        { "id": 21, "timeOfDay": { "hours": 8, "minutes": 0 }, "state": "Taken", "loggedAt": "2027-01-10T07:12:00Z" },
+        { "id": 22, "timeOfDay": { "hours": 20, "minutes": 30 }, "state": "NotYet", "loggedAt": null }
+      ] }
+    ],
+    "askEnergy": true,
+    "firstUnlockCheckIn": false
+  },
+  "healthDoseRequest": { "writeId": "6f1c2a34-5b7d-4e8f-9a01-23456789abcd", "medicationId": 3, "slotId": 21, "at": "2027-01-10T07:12:00Z", "status": "Taken", "source": "AndroidTile" },
+  "healthDoseLogged": { "outcome": "Logged", "slotId": 21, "status": "Taken", "at": "2027-01-10T07:12:00Z", "alreadyAt": null },
+  "healthDoseAlready": { "outcome": "AlreadyLogged", "slotId": 21, "status": "Taken", "at": "2027-01-10T07:12:00Z", "alreadyAt": "2027-01-10T07:12:00Z" },
+  "healthCheckInRequest": { "writeId": "0b9d8c7e-1f2a-4b3c-8d4e-5f60718293a4", "energy": 4, "mood": 2, "at": "2027-01-10T09:00:00Z", "source": "AndroidPrompt" },
+  "healthCheckedIn": { "forDate": "2027-01-10", "at": "2027-01-10T09:00:00Z" }
 }
