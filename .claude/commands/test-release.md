@@ -1,15 +1,14 @@
 # Test release — $ARGUMENTS
 
 > **`$ARGUMENTS`** = optional: `patch` (default), `minor`, `major`, an explicit `X.Y.Z`, or `nobump`.
-> Run `scripts/test-release.ps1` — never edit `versionCode` / `versionName` by hand. Read **Versioning** in
-> `CLAUDE.md` first if you have not.
+> Run `scripts/test-release.ps1` — never edit `versionCode` / `versionName` by hand. Read
+> `docs/claude/releasing.md` first if you have not.
 
 A test release puts a new version on the phone connected through adb, against the test server. It is not a
-release to production: that is `scripts/prod-release.ps1`, which promotes a tag this command made (`CLAUDE.md` →
-Versioning). Don't run it unless the user asks.
+release to production: that is `scripts/prod-release.ps1`, which promotes a tag this command made (`docs/claude/releasing.md`). Don't run it unless the user asks.
 
 1. Decide the bump from what changed since the last tag (`git log --oneline $(git describe --tags --abbrev=0)..HEAD`)
-   using the rules in CLAUDE.md. If `$ARGUMENTS` names one, use that. Say which and why in one line.
+   using the rules in `docs/claude/releasing.md`. If `$ARGUMENTS` names one, use that. Say which and why in one line.
 2. Check the tree: the script refuses a dirty one, because the tag must describe what is installed. Commit your own
    work first. If the dirt is **another session's** uncommitted work, stop and ask — don't commit it, and don't
    pass `-AllowDirty` without the user saying so.
