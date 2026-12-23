@@ -143,11 +143,11 @@
   "healthToday": {
     "day": "2027-01-10",
     "medications": [
-      { "id": 4, "name": "Ibuprofen", "slots": [] },
+      { "id": 4, "name": "Ibuprofen", "slots": [], "lastTakenAt": null },
       { "id": 3, "name": "Morning pill", "slots": [
         { "id": 21, "timeOfDay": { "hours": 8, "minutes": 0 }, "state": "Taken", "loggedAt": "2027-01-10T07:12:00Z" },
         { "id": 22, "timeOfDay": { "hours": 20, "minutes": 30 }, "state": "NotYet", "loggedAt": null }
-      ] }
+      ], "lastTakenAt": "2027-01-10T07:12:00Z" }
     ],
     "askEnergy": true,
     "firstUnlockCheckIn": false
