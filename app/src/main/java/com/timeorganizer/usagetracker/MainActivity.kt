@@ -47,6 +47,7 @@ import com.timeorganizer.usagetracker.focus.FocusOff
 import com.timeorganizer.usagetracker.focus.FocusPreferences
 import com.timeorganizer.usagetracker.focus.Grayscale
 import com.timeorganizer.usagetracker.drift.DriftPreferences
+import com.timeorganizer.usagetracker.health.HealthMonitor
 import com.timeorganizer.usagetracker.ignore.IgnoreStore
 import com.timeorganizer.usagetracker.ignore.IgnoredAppsActivity
 import com.timeorganizer.usagetracker.loops.LoopAppsActivity
@@ -807,6 +808,8 @@ class MainActivity : AppCompatActivity() {
 
         authPrefs.clearTokens(SignOutReason.USER)
         PushNotifier.cancelAll(this)
+        // Health's kept day, its question and whatever waited to be sent: one person's, so none of it outlives their sign-out.
+        HealthMonitor.signedOut(this)
         TodayWidget.kick(this)
         CountdownBlocks.reset(this)
         // Signed out, the focus mode goes off and leaves Android's settings (prompt 30).

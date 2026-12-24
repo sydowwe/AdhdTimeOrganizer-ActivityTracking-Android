@@ -87,6 +87,12 @@ enum class ServerChannel(val id: String) {
     /** A daily limit reached somewhere other than in front of the phone. */
     LIMITS("server_limits"),
 
+    /**
+     * Health: a dose, its second ring, a medication wearing off, a refill, a prescription, an appointment, a checkup. Private on
+     * a locked screen: there it says only "Health" (`PushNotifier`).
+     */
+    HEALTH("server_health"),
+
     /** Everything else: a tracker gone quiet, the briefing, the evening, routines, an unknown kind. */
     OTHER("server_other");
 
@@ -104,6 +110,13 @@ enum class ServerChannel(val id: String) {
             "PlannedBlocksMissed" to PLANNER,
             "ActivityBudgetApproaching" to LIMITS,
             "ActivityBudgetReached" to LIMITS,
+            "MedicationDoseDue" to HEALTH,
+            "MedicationDoseFollowUp" to HEALTH,
+            "MedicationWearingOff" to HEALTH,
+            "MedicationRefillDue" to HEALTH,
+            "PrescriptionExpiring" to HEALTH,
+            "AppointmentUpcoming" to HEALTH,
+            "CheckupDue" to HEALTH,
         )
 
         /** A kind the app doesn't know yet (the server only adds them) goes to [OTHER]: shown, never dropped. */

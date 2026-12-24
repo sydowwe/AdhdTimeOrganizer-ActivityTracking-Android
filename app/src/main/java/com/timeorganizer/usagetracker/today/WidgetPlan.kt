@@ -64,12 +64,15 @@ object WidgetPlan {
     }
 
     /**
-     * The next moment the widget's text is wrong: a block's start or end, the suggestion's end, the pause's end, or
-     * [nextDayStartMs].
+     * The next moment the widget's text is wrong: a block's start or end, the suggestion's end, the pause's end, one of
+     * [healthMs] (the Health rows' own moments, `HealthPlan.widgetChangesMs`), or [nextDayStartMs].
      */
-    fun nextRefreshMs(blocks: List<KeptBlock>, next: KeptNextAction?, pause: PauseRange?, nextDayStartMs: Long, nowMs: Long): Long {
+    fun nextRefreshMs(
+        blocks: List<KeptBlock>, next: KeptNextAction?, pause: PauseRange?, nextDayStartMs: Long, nowMs: Long,
+        healthMs: List<Long> = emptyList()
+    ): Long {
         val pauseEnd = pause?.takeUnless { it.untilResumed }?.endMs
-        return (blocks.flatMap { listOf(it.startMs, it.endMs) } + listOfNotNull(next?.untilMs, pauseEnd, nextDayStartMs))
+        return (blocks.flatMap { listOf(it.startMs, it.endMs) } + healthMs + listOfNotNull(next?.untilMs, pauseEnd, nextDayStartMs))
             .filter { it > nowMs }
             .min()
     }

@@ -1,0 +1,96 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "64c9ceebe5e7a5e74251eeebb6166eb3",
+    "entities": [
+      {
+        "tableName": "pending_dose",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`writeId` TEXT NOT NULL, `medicationId` INTEGER NOT NULL, `another` INTEGER NOT NULL, `atMs` INTEGER NOT NULL, `source` TEXT NOT NULL, PRIMARY KEY(`writeId`))",
+        "fields": [
+          {
+            "fieldPath": "writeId",
+            "columnName": "writeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "medicationId",
+            "columnName": "medicationId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "another",
+            "columnName": "another",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "atMs",
+            "columnName": "atMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "writeId"
+          ]
+        }
+      },
+      {
+        "tableName": "pending_check_in",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`writeId` TEXT NOT NULL, `energy` INTEGER NOT NULL, `mood` INTEGER, `atMs` INTEGER NOT NULL, `source` TEXT NOT NULL, PRIMARY KEY(`writeId`))",
+        "fields": [
+          {
+            "fieldPath": "writeId",
+            "columnName": "writeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "energy",
+            "columnName": "energy",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mood",
+            "columnName": "mood",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "atMs",
+            "columnName": "atMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "writeId"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '64c9ceebe5e7a5e74251eeebb6166eb3')"
+    ]
+  }
+}

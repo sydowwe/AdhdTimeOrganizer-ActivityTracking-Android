@@ -68,6 +68,10 @@ Moved out of `CLAUDE.md`, whose index says which file holds a section named here
   to `SyncLimits.MAX_CHARGES_PER_REQUEST`; the server takes 500), acknowledged by `chargesStored`. A server that didn't
   acknowledge the nudges isn't sent these. A charge goes once it lasted 30 min; repeats are the server's
   `(user, device, start)`, skipped and counted as stored. See *Parked at night*.
+- **Health's three routes** (`tracker/android/health/today` with an `ETag`, `…/dose`, `…/check-in`; server health 4) have their own
+  queue and answer rules (*Health*). In a dose, a missing `slotId` ("you pick") and a written `null` ("another dose") differ. Instants
+  there may have milliseconds or not. Pinned by `healthToday`, `healthDoseRequest`, `healthDoseLogged`, `healthDoseAlready`,
+  `healthCheckInRequest` and `healthCheckedIn` in the sample below (`HealthWireTest`).
 - **The sync, rules, ignore, mapping, `/now`, capture, budget, "Phone away" card and receipt answers** (`activities`, `activityCreated`, `problem`, `distraction`,
   `appCategoryLink`, `now`, `captured`, `budgets`, `budgetClaimed`, `instead`, `receiptKnown`, `receiptScanned`), **and the requests the phone writes** (`syncRequest`, `ignoreRequest`,
   `startBlockRequest`, `skipBlockRequest`, `captureRequest`, `budgetClaimRequest`, `insteadRequest`, `receiptKnownRequest`, `receiptScanRequest`, which `WireSampleTest` must write exactly), **are pinned by `app/src/test/resources/AndroidTrackerWire.samples.json`**, a

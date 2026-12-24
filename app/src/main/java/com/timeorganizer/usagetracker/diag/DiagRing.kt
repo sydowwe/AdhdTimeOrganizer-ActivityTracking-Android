@@ -20,7 +20,10 @@ enum class DiagSource(val wire: String) {
     UPDATE("update"),
     WIDGET("widget"),
     PAUSE("pause"),
-    CHARGE("charge");
+    CHARGE("charge"),
+
+    /** Health's queue and the morning question: that something was sent, refused or posted, never what. */
+    HEALTH("health");
 
     companion object {
         fun of(wire: String): DiagSource? = entries.firstOrNull { it.wire == wire }

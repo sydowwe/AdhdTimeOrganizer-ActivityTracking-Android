@@ -28,9 +28,16 @@ Moved out of `CLAUDE.md`, whose index says which file holds a section named here
   bad `actions` costs the buttons only. **Signed out, every message is dropped.**
 - **Channels (`ServerChannel`):** `server_reminders`, `server_timers`, `server_planner` (high importance, default sound: the
   user asked for that moment), `server_limits` (the daily limits' quiet buzz; never `daily_budget`, the phone's own — a stage
-  the phone said is claimed, decision 13-1, so the server never sends it), `server_other` (default). An unknown kind goes to
+  the phone said is claimed, decision 13-1, so the server never sends it), `server_health` (below), `server_other` (default). An
+  unknown kind goes to
   `server_other`, never dropped. Ids are fixed (`PushMessageTest`). Id 12, tag `server-id:<n>`, or `server-tag:<tag>` when the
   server gives one so a timer's next boundary replaces the last.
+- **`server_health`** (server health 4P): high importance, the default sound, seven kinds (`MedicationDoseDue`,
+  `MedicationDoseFollowUp`, `MedicationWearingOff`, `MedicationRefillDue`, `PrescriptionExpiring`, `AppointmentUpcoming`,
+  `CheckupDue`). **Private on a locked screen**: where the user hides sensitive content it says only "Health"
+  (`setPublicVersion`). The second ring for a dose carries the first one's `tag`, so it replaces it. After Done on one, the Meds tile
+  and the widget are read again and redrawn. It doesn't get through the app's focus mode (decision 30-3: of the server's kinds only
+  the timers do).
 - **A tap** opens `WEB_APP_ROOT` + the route (a path only; anything else opens the root). **A button** (`PushActionReceiver`)
   posts `tracker/android/notifications/{id}/action/{action}` (decision 22-4): done → the notification goes; anything else
   (409 gone, 404, offline) leaves it up with a toast saying to tap it — an activity can't be started from a receiver.

@@ -22,6 +22,8 @@ import com.timeorganizer.usagetracker.data.local.outbox.PendingInterruptionEntit
 import com.timeorganizer.usagetracker.data.local.outbox.PendingPickupEntity
 import com.timeorganizer.usagetracker.data.local.outbox.PendingSessionEntity
 import com.timeorganizer.usagetracker.drift.DriftMonitor
+import com.timeorganizer.usagetracker.health.HealthMonitor
+import com.timeorganizer.usagetracker.health.HealthSender
 import com.timeorganizer.usagetracker.push.PushNotifier
 import com.timeorganizer.usagetracker.push.PushRegistrar
 import com.timeorganizer.usagetracker.ramp.StartRampMonitor
@@ -427,7 +429,7 @@ class SyncEngine(context: Context) {
          * limits' figures, settled stages and unsent claims (their switch stays), and the planner blocks and the to-do the widget
          * keeps (its total stays: it is this phone's). So are the
          * thoughts quick capture still holds: they were meant for the previous account's to-dos. Otherwise the ones captured
-         * while signed out go now.
+         * while signed out go now. So are Health's kept day and its waiting doses and check-ins.
          */
         suspend fun onSignedIn(context: Context, accessToken: String) {
             val prefs = SyncPreferences(context)
@@ -452,10 +454,12 @@ class SyncEngine(context: Context) {
                 TodayWidget.reset(context)
                 CountdownBlocks.reset(context)
                 CaptureSender.reset(context)
+                HealthMonitor.reset(context)
                 PushNotifier.cancelAll(context)
             }
             prefs.accountId = account
             CaptureSender.enqueue(context)
+            HealthSender.enqueue(context)
             // Push (prompt 22): this account is now where the server pushes this phone; the registration moves it.
             PushRegistrar.enqueue(context)
         }

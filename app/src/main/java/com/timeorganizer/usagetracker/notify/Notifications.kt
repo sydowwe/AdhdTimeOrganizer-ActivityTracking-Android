@@ -88,9 +88,12 @@ object Notifications {
     /** "Version 1.7.0 is available" (prompt 21): low importance and silent, once per version — news, not an interruption. */
     const val CHANNEL_UPDATES = "app_updates"
 
-    // What the server pushes (prompt 22) goes on five channels of its own, by kind — their ids are `push/ServerChannel`'s.
-    // Reminders, timers and the planner are things the user asked for at an instant: high importance with the default sound,
-    // so a phone in a pocket hears them. A limit reached elsewhere is the daily limits' quiet buzz. The rest is default.
+    /** "How much energy do you have now?" at the day's first unlock (`health/`): low importance and silent, once a day. */
+    const val CHANNEL_ENERGY_QUESTION = "energy_question"
+
+    // What the server pushes (prompt 22) goes on six channels of its own, by kind — their ids are `push/ServerChannel`'s.
+    // Reminders, timers, the planner and Health are things the user asked for at an instant: high importance with the default
+    // sound, so a phone in a pocket hears them. A limit reached elsewhere is the daily limits' quiet buzz. The rest is default.
 
     /** One id per thing shown, so a repost replaces the notification rather than stacking another. */
     const val ID_SYNC_BLOCKED = 1
@@ -111,6 +114,7 @@ object Notifications {
     const val ID_SERVER = 12
     const val ID_UPDATE = 13
     const val ID_BLOCK_END = 14
+    const val ID_ENERGY_QUESTION = 15
 
     /** Two short taps. */
     private val CHIME_VIBRATION = longArrayOf(0L, 120L, 100L, 120L)
@@ -221,7 +225,16 @@ object Notifications {
                     .setVibrationEnabled(true)
                     .setVibrationPattern(CHIME_VIBRATION)
                     .build(),
-                NotificationChannelCompat.Builder(ServerChannel.OTHER.id, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+                NotificationChannelCompat.Builder(ServerChannel.HEALTH.id, NotificationManagerCompat.IMPORTANCE_HIGH)
+                    .setName(context.getString(R.string.channel_server_health))
+                    .setDescription(context.getString(R.string.channel_server_health_description))
+                    .build(),
+                NotificationChannelCompat.Builder(CHANNEL_ENERGY_QUESTION, NotificationManagerCompat.IMPORTANCE_LOW)
+                    .setName(context.getString(R.string.channel_energy_question))
+                    .setDescription(context.getString(R.string.channel_energy_question_description))
+                    .setShowBadge(false)
+                    .build(),
+                NotificationChannelCompat.Builder(ServerChannel.OTHER.id,NotificationManagerCompat.IMPORTANCE_DEFAULT)
                     .setName(context.getString(R.string.channel_server_other))
                     .setDescription(context.getString(R.string.channel_server_other_description))
                     .build()

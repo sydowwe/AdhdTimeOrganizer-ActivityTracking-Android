@@ -14,6 +14,10 @@ import com.timeorganizer.usagetracker.R
 import com.timeorganizer.usagetracker.data.local.AuthPreferences
 import com.timeorganizer.usagetracker.diag.DiagLog
 import com.timeorganizer.usagetracker.diag.DiagSource
+import com.timeorganizer.usagetracker.health.EnergyButtons
+import com.timeorganizer.usagetracker.health.HealthMonitor
+import com.timeorganizer.usagetracker.health.HealthSource
+import com.timeorganizer.usagetracker.health.MedsActivity
 import com.timeorganizer.usagetracker.ignore.IgnoreStore
 import com.timeorganizer.usagetracker.now.NowClient
 import com.timeorganizer.usagetracker.pause.PauseNotifier
@@ -36,10 +40,12 @@ import java.util.Date
 
 /**
  * Draws the "Phone today" widget (prompt 19): [TodaySummary] from the usage log, and [WidgetPlan]'s line: the pause going now,
- * the block planned now, or the to-do that fits now (prompt 43). A tap opens the status screen, on that line too.
+ * the block planned now, or the to-do that fits now (prompt 43). A tap opens the status screen, on that line too. Under it, only
+ * while there is something to say, Health's two rows ([showHealth]), which take their own taps.
  *
- * **When it draws.** After every sync run, which alone asks `/now` ([afterSync]); on a pause starting or ending; and at the
- * next moment the text would be wrong (a block's start or end, the to-do no longer fitting, a pause's end, midnight), on one
+ * **When it draws.** After every sync run, which alone asks `/now` ([afterSync]); on a pause starting or ending; when a dose or a
+ * check-in is logged here; and at the next moment the text would be wrong (a block's start or end, the to-do no longer fitting, a
+ * pause's end, midnight, a dose's time, 04:00), on one
  * inexact alarm. The alarm is `RTC`, not a wake-up: it comes when the phone is next awake, which is when the widget can be seen.
  * So the total can be up to a sync old, but a block, a to-do or a day never outlives its end.
  *
@@ -105,9 +111,25 @@ object TodayWidget {
         val pause = Pauses.active(app, nowMs)
         val summary = summary(app, nowMs, zone)
         val line = WidgetPlan.line(hasUsageAccess = summary != null, pause, blocks, next, nowMs)
-        manager.updateAppWidget(ids, views(app, summary, line))
+        val health = HealthMonitor.standing(app, nowMs)
+        manager.updateAppWidget(ids, views(app, summary, line).also { showHealth(app, it, health) })
         DiagLog.record(app, DiagSource.WIDGET, if (ask) "drawn:after-sync" else "drawn", nowMs)
-        lookAgainAt(app, WidgetPlan.nextRefreshMs(blocks, next, pause, nextDayStartMs, nowMs))
+        lookAgainAt(app, WidgetPlan.nextRefreshMs(blocks, next, pause, nextDayStartMs, nowMs, health.widgetChangesMs()))
+    }
+
+    /** The two Health rows, from what is kept: the doses ("Meds · 08:00", a tap logs one) and the energy's five buttons. */
+    private fun showHealth(app: Context, views: RemoteViews, health: HealthMonitor.Standing) {
+        val meds = health.widget().text(app.getString(R.string.health_waiting)) { DateFormat.getTimeFormat(app).format(Date(it)) }
+        views.show(R.id.widgetMeds, meds?.let { app.getString(R.string.widget_meds, it) })
+        views.setOnClickPendingIntent(
+            R.id.widgetMeds,
+            PendingIntent.getActivity(
+                app, 0, MedsActivity.tapIntent(app, HealthSource.WIDGET).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+        )
+        views.setViewVisibility(R.id.widgetEnergy, if (health.asksEnergy()) View.VISIBLE else View.GONE)
+        EnergyButtons.bind(app, views, HealthSource.WIDGET)
     }
 
     /** `null` with usage access off: nothing can be read, and "0 m" would be a lie. */

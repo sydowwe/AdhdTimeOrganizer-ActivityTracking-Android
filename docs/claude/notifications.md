@@ -7,7 +7,7 @@ Moved out of `CLAUDE.md`, whose index says which file holds a section named here
   watcher's silent "Focus watch", the "Evening review" question, the high-importance "Breaks" nudge, the
   high-importance, vibrating, soundless "Time chime", "Loop check", "Drift nudge", "Start ramp" and "Daily limits", "Phone away"
   (default importance, the default sound), the default-importance, silent "Block-end heads-up", the silent, low "Tracking
-  paused", and the five for what the server pushes
+  paused", the silent, low "Morning energy question" (*Health*), and the six for what the server pushes
   (*Push from the server*) today. A channel's sound and vibration are fixed once it exists:
   getting them wrong means a new channel id.
   A feature that notifies adds its own channel and its own id, so people can mute nudges without losing the

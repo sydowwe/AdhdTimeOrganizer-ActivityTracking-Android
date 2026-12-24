@@ -25,4 +25,28 @@
         <item name="android:textSize">12sp</item>
         <item name="android:visibility">gone</item>
     </style>
+
+    <!-- One of the five energy buttons on the widget and in the morning question; RemoteViews, so a TextView. -->
+    <style name="EnergyButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_energy_button</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/widget_text</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <!-- One of a row of five in the energy check-in's dialog. -->
+    <style name="CheckInStep" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingLeft">0dp</item>
+        <item name="android:paddingRight">0dp</item>
+        <item name="android:textSize">18sp</item>
+    </style>
 </resources>

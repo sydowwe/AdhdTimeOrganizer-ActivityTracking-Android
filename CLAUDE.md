@@ -36,6 +36,7 @@ a section of `CLAUDE.md` (in a comment, a script or a prompt) means the section 
 | `loops/`, the "Phone away" timer | `docs/claude/loop-check.md` | *Loop check* |
 | `capture/` | `docs/claude/capture.md` | *Quick capture* |
 | `pause/`, the widget and its "Fits now" line, the "Do this next" card | `docs/claude/pause-and-widget.md` | *Pause tracking*, *Widget and pause tile* |
+| `health/`: the Meds and Energy tiles, the dose queue, the widget's Health rows, the morning energy question | `docs/claude/health.md` | *Health* |
 | `today/Totals*` | `docs/claude/counted-vs-android.md` | *Counted vs Android* |
 | `push/`, Firebase | `docs/claude/push.md` | *Push from the server* |
 | `review/`, `mapping/`, `ignore/` | `docs/claude/mapping.md` | *Evening review of unmapped time*, *Mapped apps*, *Ignored apps* |

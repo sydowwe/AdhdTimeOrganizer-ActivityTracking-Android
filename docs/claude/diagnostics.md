@@ -22,7 +22,9 @@ Moved out of `CLAUDE.md`, whose index says which file holds a section named here
   `left-to-desk`, `note-queued` / `note-empty`, source `block-end`), the ramp's and the heads-up's wakes (`alarm:late-3m`), the watcher
   (`started:<reason>` / `start-refused:<reason>`, the reasons being the features' constants), push (`received`,
   `dropped:signed-out`, `dropped:unreadable` — never its words or kind), the update check, the widget's draws, pauses, and the
-  sync's first read of a notification interruption (`interruptions-read`, prompt 15's event 12). A new feature that decides
+  sync's first read of a notification interruption (`interruptions-read`, prompt 15's event 12), and Health (source `health`):
+  `sent` / `refused` for a queued row, `posted` / `off:no-channel` for the morning question, **never what, which or how much**. A new
+  feature that decides
   something worth checking on a device records it the same way.
 - **The reports** are the `SyncReport` each run writes, the last 20, beside the status screen's one.
 - **"Usage log reaches back to …"** (`UsageLogReach`, item 5): the log's first event, beside the first run's 7 days, to decide

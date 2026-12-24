@@ -4,44 +4,34 @@ What a new session needs in order to pick up where the last one stopped. Keep it
 than adding to them, and drop finished items once they are committed and nothing more is owed on them. The rules
 live in `CLAUDE.md` and the behaviour in KDoc, not here.
 
-_Last updated: 2026-11-24._
+_Last updated: 2026-12-24._
 
 ## Where things stand
 
-- **1.7.1 (code 11), tag `v1.7.1`** (`569e4f2`), now followed by 1.8.0 (below): 1.7.0 plus the review fixes (`145919d`..`4cd1021`).
-  Built and tested, **not installed**: no authorized device was connected. To install it, connect the phone and run
-  `test-release -NoBump`, with the owner's uncommitted work stashed first. `-NoBump` doesn't check the tree, so
-  without the stash it would build their work into a "1.7.1" that `v1.7.1` doesn't contain.
-  **None of the fixes has been seen on a device.**
-- **The release build can't be signed here:** `packageRelease` fails with "keystore password was incorrect" for
-  `adhd-tracker`. That is the owner's setup (`keystore.properties`), off-limits to a session. R8 (`minifyReleaseWithR8`)
-  runs before signing and passes, and that is the step that checks the keep rules.
-- **Prompt 20, "Counted vs Android", is built on top of 1.7.1** (unreleased, not installed): the status screen's "Today"
-  card and its comparison screen (`CLAUDE.md` → *Counted vs Android*). **Not seen on a device**, and which Android figure
-  is least wrong around midnight wants a look on the phone.
-- **Prompt 24 is built on top of 1.8.0** (2026-11-25, unreleased, not installed): the Diagnostics screen and its decision log,
-  the hibernation and maker cards in Settings, the sync on leaving the app, "Usage log reaches back to …". On the next install,
-  copy the diagnostics from both phones: the reach-back line decides whether the 7-day first read is widened (decision 24-2).
-- **Prompt 33 is built on top of that** (2026-11-30, unreleased, not installed): the block-end heads-up (`CLAUDE.md` →
-  *Block-end heads-up*), its inline "Note where I stopped" into the shared `tracker/stop-note`, the ramp's "Last time: …" and
-  its wait after a heads-up named the block. `capture.db` goes to version 2 on the first start. The test server must carry
-  desktop prompt 27's route and its migration (`StopNote` on the planner task), or notes wait (bare 404) and `lastStopNote` is
-  absent. On the device: the alarm at `end − 5`, the inline reply on both phones (MIUI's shade too), the desk hand-off, and the
-  ramp waiting 3 min after a heads-up.
-- **Prompt 32 is built on top of that** (2026-12-01, unreleased, not installed): the watcher's notification says the block
-  covering now and counts down to its end (`CLAUDE.md` → *Foreground watcher*). On the device: the chronometer ticking in the
-  shade and on the lock screen (whether a silent low-importance notification shows there at all), a swipe keeping it gone
-  until the next block, and the neutral version with "hide sensitive content" on.
-  **Its status-bar chip** (decision 32-5, after 1.9.0, opt-in, Android 16 only) moved `compileSdk` to 36 and androidx.core to
-  1.17. On an Android 16 phone: turn on "Block countdown in the status bar", wait for a block, and read the decision log's
-  `chip:*` line (source `watch`): it says whether Android promoted it.
-- 721 tests pass (2026-12-01, prompt 32's chip); `lintDebug` exits 0.
-- **1.8.0 (code 12), tag `v1.8.0`, is published on the test server** (prompt 28, decision 28-k): `test-release -Publish`
-  uploaded it 2026-11-25, SHA-256 `cb120e94…c39711`. It carries prompt 20 and the debug update check. The web app's
-  public `/android` page offers it once the test site's deploy carries it (it didn't yet when checked); the direct
-  download is `https://test.backend.adhdtimeorganizer.com/api/android-release/12/apk`. **Installed on the S23 from the
-  page** (owner, 2026-11-25), its first build. The page is live on the test site. Unverified: the update notification on a
-  phone (the first is due with 1.8.1) and 1.8.0 on the Xiaomi.
+- **The newest version is 1.10.0 (code 14), tag `v1.10.0`** (2026-12-01), after 1.9.0 (code 13) the same day. The last install this
+  file knows of is **1.8.0 on the S23** (from the test site's `/android` page, 2026-11-25); whether 1.9.0 or 1.10.0 was published or
+  installed isn't recorded here, so ask the owner. Local `main` is ahead of `origin/main`.
+- **Built after 1.10.0, in no version yet:** the grey screen through colour correction (prompt 30), charges (37), the receipt
+  scanner (finance RI05), "Do this next" (43), and Health (below).
+- **Health on the phone is built** (server health 4P, 2026-12-24; `CLAUDE.md` → *Health*): the Meds and Energy tiles, the dose queue,
+  the widget's two rows, the `server_health` channel, the morning energy question. **Nobody has seen any of it on a device, and it has
+  never talked to a real server**, only to the wire sample.
+  **Order:** the test database's migrations first, then the test server's deploy (its Health routes), then a build with this on a
+  phone. Without the routes the app shows nothing and keeps a tapped dose for a day.
+  On the device: add both tiles; one tap with one open dose, the picker with two, a second tap ("Already taken at …"); airplane mode
+  ("Saved, will send", then sent); the widget's rows at its smallest size; a reminder on a locked screen with sensitive content hidden;
+  the question's five buttons, collapsed and expanded, on MIUI and One UI; the decision log's `health` lines.
+- **Built since 1.7.1 and never confirmed on a device:** the review fixes, "Counted vs Android" (20), Diagnostics (24), the block-end
+  heads-up and stop notes (33), the block countdown and its status-bar chip (32), focus mode and its grey screen (30), nudge outcomes
+  (29), the "Instead" card (34) and the five above. What to look at is in their `docs/claude/` files, except for the block-end heads-up:
+  its alarm at `end − 5`, the inline reply on both phones (MIUI's shade too), the desk hand-off, the ramp waiting 3 min after it, and
+  `capture.db` going to version 2 on the first start; its notes need the server's `tracker/stop-note` route with its `StopNote`
+  migration, or they wait. Also unverified: the update notification on a phone. Copy the diagnostics from both
+  phones on the next install: the reach-back line decides whether the 7-day first read is widened (decision 24-2), and the `chip:*`
+  line (source `watch`) says whether Android 16 promoted the countdown.
+- 852 tests pass (2026-12-24); `assembleDebug` and `lintDebug` pass. **`assembleRelease` still ends at `packageRelease`** with "keystore
+  password was incorrect": that is the owner's signing setup, off-limits to a session. R8 (`minifyReleaseWithR8`), which checks the
+  keep rules, runs before it and passes.
 
 ## Review follow-up ([review-2026-11-10.md](review-2026-11-10.md))
 
@@ -63,6 +53,10 @@ the breaker, in `CLAUDE.md` (*The wire contract*). Things a later change must re
    an ordinary "waiting").
 
 ## Open questions for the owner
+
+- Should a dose reminder get through the app's focus mode? Today it doesn't: decision 30-3 lets only the server's timers through, so a
+  ring during a planned block is silent until the shade is opened. Adding `server_health` to `Notifications.FOCUS_BYPASS_CHANNELS` is
+  the whole change.
 
 - Item 3 reuses `SESSION_ENDED`, so a lost Keystore key is notified as "Signed out by the server". The text below
   that title is right, the title isn't quite. Its own reason and wording, or fine as it is?

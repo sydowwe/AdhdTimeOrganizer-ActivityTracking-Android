@@ -46,12 +46,23 @@ object PushNotifier {
             .setContentIntent(open)
             .setAutoCancel(true)
 
+        if (message.channel == ServerChannel.HEALTH) {
+            // Where the lock screen hides sensitive content, it says only that something of Health's is there.
+            builder.setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(
+                NotificationCompat.Builder(context, channel)
+                    .setSmallIcon(R.drawable.ic_stat_server)
+                    .setContentTitle(context.getString(R.string.channel_server_health))
+                    .build()
+            )
+        }
+
         message.actions.forEachIndexed { index, button ->
             val intent = Intent(context, PushActionReceiver::class.java)
                 .setAction(PushActionReceiver.ACTION_TAKE)
                 .putExtra(PushActionReceiver.EXTRA_NOTIFICATION_ID, message.id)
                 .putExtra(PushActionReceiver.EXTRA_ACTION, button.action)
                 .putExtra(PushActionReceiver.EXTRA_TAG, tag)
+                .putExtra(PushActionReceiver.EXTRA_HEALTH, message.channel == ServerChannel.HEALTH)
             val pending = PendingIntent.getBroadcast(
                 context, requestCode(message, index + 1), intent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

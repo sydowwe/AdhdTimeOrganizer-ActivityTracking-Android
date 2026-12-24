@@ -46,6 +46,26 @@
         android:textSize="13sp"
         android:visibility="gone" />
 
+    <!-- Health's two rows; each shows only while it has something to say. Never a medication's name. -->
+    <TextView
+        android:id="@+id/widgetMeds"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:textColor="@color/widget_text"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
+    <include
+        android:id="@+id/widgetEnergy"
+        layout="@layout/energy_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
+
     <TextView
         android:id="@+id/widgetApp1"
         style="@style/WidgetAppRow"

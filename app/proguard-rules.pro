@@ -14,6 +14,9 @@
 -keep class com.timeorganizer.usagetracker.charge.ChargeEntry { *; }
 -keep class com.timeorganizer.usagetracker.budget.BudgetFacts { *; }
 -keep class com.timeorganizer.usagetracker.budget.PhoneBudget { *; }
+-keep class com.timeorganizer.usagetracker.health.KeptHealth { *; }
+-keep class com.timeorganizer.usagetracker.health.KeptMedication { *; }
+-keep class com.timeorganizer.usagetracker.health.KeptSlot { *; }
 
 # Retrofit
 -keepattributes RuntimeVisibleAnnotations, RuntimeInvisibleAnnotations

@@ -69,6 +69,9 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `receipt/ReceiptCode.kt`, `receipt/ScanFlow.kt`, `receipt/ScanText.kt` | **Pure.** The receipt scanner (finance RI05): a QR's text → online / offline code or nothing, eKasa's lookup body (`dd.MM.yyyy HH:mm:ss`, the total a JSON number); one scan's order (`known` → eKasa once → `scan`) and its outcomes; eKasa's "not yet" windows; the result's line |
 | `receipt/EkasaClient.kt`, `receipt/ReceiptCalls.kt` | eKasa's lookup on **its own OkHttp client** (never `RetrofitClient`'s: no bearer token to the tax office); the two server calls and **pure** `ReceiptWire` |
 | `receipt/ScanReceiptActivity.kt`, `receipt/ScanReceiptTileService.kt` | Google's code scanner (Play services draws it, no camera permission), then one dialog: shop · total with **Open** (the web's receipt page) or why nothing was saved; the "Scan receipt" Quick Settings tile (and a launcher shortcut) |
+| `health/HealthDay.kt`, `health/HealthPlan.kt`, `health/KeptHealth.kt`, `health/HealthSendRules.kt`, `health/MorningQuestion.kt`, `health/MedsPicker.kt` | **Pure.** Health on the phone (*Health*): the day that turns at 04:00; what the tile and the widget say and what a tap means; what is kept (no names); an answer's status → sent / refused / wait; when the energy question comes; the picker's rows |
+| `health/HealthClient.kt`, `health/HealthStore.kt`, `health/HealthSender.kt`, `health/HealthPreferences.kt`, `health/HealthMonitor.kt` | Reads Today; the queue (`health.db`) and its sender (also **pure** `HealthWire`); what is kept; the after-sync step, redraws and resets |
+| `health/MedsTileService.kt`, `health/EnergyTileService.kt`, `health/MedsActivity.kt`, `health/CheckInActivity.kt`, `health/EnergyQuestion.kt`, `health/HealthActionReceiver.kt` | The two Quick Settings tiles; the picker and "Log another?"; the 1–5 check-in; the morning question and the five buttons it shares with the widget |
 | `pause/PauseClipper.kt`, `pause/PausePolicy.kt` | **Pure.** Pause tracking (prompt 17): what a pause takes out of a read (sessions clipped, the rest dropped, no cursor moved), the daily limits' sittings without it; where each length ends, the morning, when the notification shows, when a paused phone sends an empty sync |
 | `pause/Pauses.kt`, `pause/PauseNotifier.kt`, `pause/PauseActionReceiver.kt`, `pause/PausePreferences.kt` | The pauses in `outbox.db` (start, Resume, the morning from `/now`); "Tracking paused until …" with **Resume**; the kept morning, the notification's state, the last heartbeat |
 | `pause/PauseTileService.kt`, `pause/PauseChoiceActivity.kt`, `pause/PauseDialog.kt` | The "Pause tracking" Quick Settings tile; the translucent screen its tap opens; the four lengths, shared with the status card |
@@ -86,7 +89,7 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `diag/UsageLogReach.kt` | How far back the usage log reaches (prompt 24 item 5): day windows probed oldest first, **pure** `windows` / `oldest` |
 | `diag/DiagLog.kt`, `diag/DiagnosticsReader.kt`, `diag/DiagnosticsActivity.kt` | Where the log and the reports are kept (`diagnostics` prefs); gathering the export's facts; the "Diagnostics" screen and **Copy diagnostics** |
 | `util/InstalledApps.kt` | Labels, icons, launcher entries and the home apps from `PackageManager`, within what `<queries>` makes visible |
-| `util/Tiles.kt` | `openAndCollapse`: what both tiles do with a tap, with API 34's `PendingIntent` branch |
+| `util/Tiles.kt` | `openAndCollapse`: what the tiles do with a tap, with API 34's `PendingIntent` branch |
 | `util/WebAppLink.kt` | **Pure.** A path the server sent → a page of the web app, or nothing: never another site. The one rule for it (a push's tap, a suggestion's `link`) |
 | `worker/UsageSyncWorker.kt`, `TimeOrganizerApp.kt` | WorkManager entry point; periodic + "Sync Now" scheduling, the sync on leaving the app |
 | `LoginActivity.kt`, `MainActivity.kt` | Password or Google sign-in, then 2FA; status screen (red banner while usage access is off, amber while setup is unfinished) |
@@ -95,7 +98,7 @@ Under `app/src/main/java/com/timeorganizer/usagetracker/`:
 | `util/HibernationState.kt`, `util/AppHibernation.kt` | **Pure** `HibernationState` (prompt 24): `getUnusedAppRestrictionsStatus` → restricted / exempt / no such feature / unreadable; reading it off the main thread and opening "Pause app activity if unused" |
 | `util/OemBackground.kt`, `util/OemBackgroundSettings.kt` | **Pure** `OemVendor` (prompt 24): `Build.MANUFACTURER` → Xiaomi / Samsung / Huawei / OnePlus / OPPO (and their sub-brands) and each one's known background-limit screens; the settings card's words and opening the first screen that resolves, else App info |
 
-`app/schemas/` holds Room's exported schemas, one folder per database (`outbox.db`, `loops.db` since prompt 12, `capture.db` since 18, `nudges.db` since 29). Commit
+`app/schemas/` holds Room's exported schemas, one folder per database (`outbox.db`, `loops.db` since prompt 12, `capture.db` since 18, `nudges.db` since 29, `health.db` since server health 4P). Commit
 them with any entity change and write a real migration (its SQL copied from the exported `createSql`, as prompt 14's
 `MIGRATION_1_2` in `outbox.db` and `loops.db`, 15's `MIGRATION_2_3` and 17's `MIGRATION_3_4` in `outbox.db` are). No test runs a migration: the JVM tests can't open Room, and there are
 no instrumented tests. **The first build of a new `@Database`** — or of a new schema version — can fail

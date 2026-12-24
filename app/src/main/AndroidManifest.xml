@@ -93,7 +93,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- A long press on either Quick Settings tile opens the status screen, not the system's app info. -->
+            <!-- A long press on any of the Quick Settings tiles opens the status screen, not the system's app info. -->
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
             </intent-filter>
@@ -180,6 +180,52 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@style/Theme.TimeOrganizerUsageTracker.Capture" />
+
+        <!-- Health: the "Meds" and "Energy" Quick Settings tiles; the system binds them. -->
+        <service
+            android:name=".health.MedsTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_meds"
+            android:label="@string/meds_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".health.EnergyTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_energy"
+            android:label="@string/energy_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!--
+            Health's dialogs over whatever is on screen: which medication was taken (the only place one's name shows), and the
+            energy check-in. Never exported: another app must not log a dose. Their own empty task, like quick capture's.
+        -->
+        <activity
+            android:name=".health.MedsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.TimeOrganizerUsageTracker.Capture"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|fontScale|density|locale|layoutDirection" />
+        <activity
+            android:name=".health.CheckInActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.TimeOrganizerUsageTracker.Capture"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|fontScale|density|locale|layoutDirection" />
+
+        <!-- The five energy buttons on the widget and in the morning question; only the app's own PendingIntents reach it. -->
+        <receiver
+            android:name=".health.HealthActionReceiver"
+            android:exported="false" />
 
         <activity
             android:name=".LoginActivity"

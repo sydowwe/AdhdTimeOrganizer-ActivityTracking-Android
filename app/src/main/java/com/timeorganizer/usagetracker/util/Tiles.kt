@@ -6,7 +6,7 @@ import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.TileService
 
-/** Opens [intent] over whatever is on screen and closes the shade: what both tiles do with a tap. */
+/** Opens [intent] over whatever is on screen and closes the shade: what the tiles do with a tap. */
 @SuppressLint("StartActivityAndCollapseDeprecated")
 fun TileService.openAndCollapse(intent: Intent) {
     val task = intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

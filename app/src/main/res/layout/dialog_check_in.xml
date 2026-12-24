@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The energy check-in under its question (the dialog's title): five big buttons, then the optional mood. A second tap on a picked
+     button takes the pick back. It scrolls, so a large font in landscape still reaches the mood. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="24dp">
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/groupEnergy"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            app:singleSelection="true">
+
+            <Button
+                android:id="@+id/checkInEnergy1"
+                style="@style/CheckInStep"
+                android:contentDescription="@string/energy_step_1_of_5"
+                android:text="@string/step_1" />
+
+            <Button
+                android:id="@+id/checkInEnergy2"
+                style="@style/CheckInStep"
+                android:contentDescription="@string/energy_step_2_of_5"
+                android:text="@string/step_2" />
+
+            <Button
+                android:id="@+id/checkInEnergy3"
+                style="@style/CheckInStep"
+                android:contentDescription="@string/energy_step_3_of_5"
+                android:text="@string/step_3" />
+
+            <Button
+                android:id="@+id/checkInEnergy4"
+                style="@style/CheckInStep"
+                android:contentDescription="@string/energy_step_4_of_5"
+                android:text="@string/step_4" />
+
+            <Button
+                android:id="@+id/checkInEnergy5"
+                style="@style/CheckInStep"
+                android:contentDescription="@string/energy_step_5_of_5"
+                android:text="@string/step_5" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:importantForAccessibility="no"
+                android:text="@string/energy_step_1"
+                android:textAppearance="?attr/textAppearanceBodySmall" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no"
+                android:text="@string/energy_step_5"
+                android:textAppearance="?attr/textAppearanceBodySmall" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="4dp"
+            android:text="@string/mood_ask"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/groupMood"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            app:singleSelection="true">
+
+            <Button
+                android:id="@+id/checkInMood1"
+                style="@style/CheckInStep"
+                android:contentDescription="@string/mood_step_1_of_5"
+                android:text="@string/step_1" />
+
+            <Button
+                android:id="@+id/checkInMood2"
+                style="@style/CheckInStep"
+                android:contentDescription="@string/mood_step_2_of_5"
+                android:text="@string/step_2" />
+
+            <Button
+                android:id="@+id/checkInMood3"
+                style="@style/CheckInStep"
+                android:contentDescription="@string/mood_step_3_of_5"
+                android:text="@string/step_3" />
+
+            <Button
+                android:id="@+id/checkInMood4"
+                style="@style/CheckInStep"
+                android:contentDescription="@string/mood_step_4_of_5"
+                android:text="@string/step_4" />
+
+            <Button
+                android:id="@+id/checkInMood5"
+                style="@style/CheckInStep"
+                android:contentDescription="@string/mood_step_5_of_5"
+                android:text="@string/step_5" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:importantForAccessibility="no"
+                android:text="@string/mood_step_1"
+                android:textAppearance="?attr/textAppearanceBodySmall" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no"
+                android:text="@string/mood_step_5"
+                android:textAppearance="?attr/textAppearanceBodySmall" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

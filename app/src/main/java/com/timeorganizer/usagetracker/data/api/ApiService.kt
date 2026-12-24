@@ -21,6 +21,11 @@ import com.timeorganizer.usagetracker.data.api.dto.CaptureResponse
 import com.timeorganizer.usagetracker.data.api.dto.CreateTrackerActivityRequest
 import com.timeorganizer.usagetracker.data.api.dto.CreateTrackerActivityResponse
 import com.timeorganizer.usagetracker.data.api.dto.DistractionResponse
+import com.timeorganizer.usagetracker.data.api.dto.HealthCheckInRequest
+import com.timeorganizer.usagetracker.data.api.dto.HealthCheckInResponse
+import com.timeorganizer.usagetracker.data.api.dto.HealthDoseRequest
+import com.timeorganizer.usagetracker.data.api.dto.HealthDoseResponse
+import com.timeorganizer.usagetracker.data.api.dto.HealthTodayResponse
 import com.timeorganizer.usagetracker.data.api.dto.PushDeviceRequest
 import com.timeorganizer.usagetracker.data.api.dto.ReceiptKnownRequest
 import com.timeorganizer.usagetracker.data.api.dto.ReceiptKnownResponse
@@ -238,4 +243,28 @@ interface ApiService {
     suspend fun receiptScan(
         @Body request: ReceiptScanRequest
     ): Response<ReceiptScannedResponse>
+
+    /**
+     * Health on the phone (server health phase 4): today's medications with their slots, and whether today's energy is still
+     * asked about. 304 when [etag] still matches. A server from before the route answers a bare 404.
+     */
+    @GET("tracker/android/health/today")
+    suspend fun healthToday(
+        @Header("If-None-Match") etag: String?
+    ): Response<HealthTodayResponse>
+
+    /**
+     * A dose. 201 `Logged`, 200 `AlreadyLogged` or a replayed `writeId`; 422 with an `errorCode`; 404 the medication is gone. What
+     * each does to the queue is `health/HealthSendRules`'.
+     */
+    @POST("tracker/android/health/dose")
+    suspend fun healthDose(
+        @Body request: HealthDoseRequest
+    ): Response<HealthDoseResponse>
+
+    /** An energy check-in, with or without a mood. 201; 200 a replayed `writeId`; 422 with an `errorCode`. */
+    @POST("tracker/android/health/check-in")
+    suspend fun healthCheckIn(
+        @Body request: HealthCheckInRequest
+    ): Response<HealthCheckInResponse>
 }

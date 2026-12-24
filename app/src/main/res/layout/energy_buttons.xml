@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The five energy buttons (EnergyButtons gives each its tap), on the widget and in the morning question. RemoteViews: LinearLayout
+     and TextView only. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/energy1"
+        style="@style/EnergyButton"
+        android:contentDescription="@string/energy_step_1_of_5"
+        android:text="@string/step_1" />
+
+    <TextView
+        android:id="@+id/energy2"
+        style="@style/EnergyButton"
+        android:contentDescription="@string/energy_step_2_of_5"
+        android:text="@string/step_2" />
+
+    <TextView
+        android:id="@+id/energy3"
+        style="@style/EnergyButton"
+        android:contentDescription="@string/energy_step_3_of_5"
+        android:text="@string/step_3" />
+
+    <TextView
+        android:id="@+id/energy4"
+        style="@style/EnergyButton"
+        android:contentDescription="@string/energy_step_4_of_5"
+        android:text="@string/step_4" />
+
+    <TextView
+        android:id="@+id/energy5"
+        style="@style/EnergyButton"
+        android:contentDescription="@string/energy_step_5_of_5"
+        android:text="@string/step_5" />
+</LinearLayout>

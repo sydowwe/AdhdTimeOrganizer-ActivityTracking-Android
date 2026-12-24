@@ -6,6 +6,7 @@ import android.content.Intent
 import android.widget.Toast
 import com.timeorganizer.usagetracker.R
 import com.timeorganizer.usagetracker.data.api.RetrofitClient
+import com.timeorganizer.usagetracker.health.HealthMonitor
 import com.timeorganizer.usagetracker.util.holdBroadcastFor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +45,8 @@ class PushActionReceiver : BroadcastReceiver() {
                     if (done) PushNotifier.cancel(app, tag)
                     else Toast.makeText(app, R.string.push_action_failed, Toast.LENGTH_LONG).show()
                 }
+                // Done on a dose: the Meds tile and the widget say so at once. Never throws.
+                if (done && intent.getBooleanExtra(EXTRA_HEALTH, false)) HealthMonitor.afterPushAction(app)
             }
         )
     }
@@ -53,6 +56,7 @@ class PushActionReceiver : BroadcastReceiver() {
         const val EXTRA_NOTIFICATION_ID = "notification_id"
         const val EXTRA_ACTION = "action"
         const val EXTRA_TAG = "tag"
+        const val EXTRA_HEALTH = "health"
 
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }

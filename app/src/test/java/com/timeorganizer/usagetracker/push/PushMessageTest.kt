@@ -100,6 +100,13 @@ class PushMessageTest {
             "PlannedBlockStarting" to ServerChannel.PLANNER,
             "ActivityBudgetReached" to ServerChannel.LIMITS,
             "ActivityBudgetApproaching" to ServerChannel.LIMITS,
+            "MedicationDoseDue" to ServerChannel.HEALTH,
+            "MedicationDoseFollowUp" to ServerChannel.HEALTH,
+            "MedicationWearingOff" to ServerChannel.HEALTH,
+            "MedicationRefillDue" to ServerChannel.HEALTH,
+            "PrescriptionExpiring" to ServerChannel.HEALTH,
+            "AppointmentUpcoming" to ServerChannel.HEALTH,
+            "CheckupDue" to ServerChannel.HEALTH,
             "TrackerSilent" to ServerChannel.OTHER,
             "SomethingNew" to ServerChannel.OTHER,
         ).forEach { (type, channel) -> assertEquals(type, channel, ServerChannel.of(type)) }
@@ -109,7 +116,7 @@ class PushMessageTest {
     fun theChannelIds_areFixed() {
         // A channel's id is the user's settings for it: renaming one drops their choices and makes a new channel.
         assertEquals(
-            listOf("server_reminders", "server_timers", "server_planner", "server_limits", "server_other"),
+            listOf("server_reminders", "server_timers", "server_planner", "server_limits", "server_health", "server_other"),
             ServerChannel.entries.map { it.id }
         )
     }

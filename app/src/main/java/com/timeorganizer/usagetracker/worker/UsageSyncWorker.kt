@@ -10,6 +10,7 @@ import com.timeorganizer.usagetracker.capture.CaptureSender
 import com.timeorganizer.usagetracker.chime.ChimeMonitor
 import com.timeorganizer.usagetracker.drift.DriftMonitor
 import com.timeorganizer.usagetracker.focus.FocusModeMonitor
+import com.timeorganizer.usagetracker.health.HealthMonitor
 import com.timeorganizer.usagetracker.loops.LoopMonitor
 import com.timeorganizer.usagetracker.pause.PauseNotifier
 import com.timeorganizer.usagetracker.push.PushRegistrar
@@ -65,6 +66,9 @@ class UsageSyncWorker(
         // The blocks the watcher's notification counts down (prompt 32), from the `/now` answer the monitors just read. Never
         // throws.
         CountdownBlocks.afterSync(applicationContext)
+        // Health: the waiting doses and check-ins, then today's from the server, then the morning's energy question; before the
+        // widget, which draws what this kept. Never throws.
+        HealthMonitor.afterSync(applicationContext)
         // The home-screen widget, last: today's total as this run read it, and the block from `/now`. Never throws.
         TodayWidget.afterSync(applicationContext)
         Result.success()

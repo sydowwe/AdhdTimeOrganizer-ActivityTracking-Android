@@ -181,4 +181,12 @@ class WidgetPlanTest {
         assertEquals(280L, refresh(listOf(gym), 250, next = fits.copy(untilMs = 280)))
         assertEquals("one past its end asks for nothing", 300L, refresh(listOf(gym), 285, next = fits.copy(untilMs = 280)))
     }
+
+    @Test
+    fun nextRefresh_isAHealthRowsMoment_whenThatComesFirst() {
+        fun withHealth(nowMs: Long) = WidgetPlan.nextRefreshMs(listOf(gym), null, null, nextDay, nowMs, healthMs = listOf(260, 500))
+
+        assertEquals(260L, withHealth(250))
+        assertEquals("one that has passed asks for nothing", 300L, withHealth(260))
+    }
 }

@@ -36,6 +36,9 @@ Moved out of `CLAUDE.md`, whose index says which file holds a section named here
   daily limits wait and are said after; the chime and the loop check **skip**, as they do for a call (a late "15 m" or "6 pick-ups" is wrong by then; the
   loop is still stored, `SILENCED`). **The break nudge and the block-end heads-up are exempt**: they neither record nor ask
   (the heads-up would otherwise hold back the next block's ramp, prompt 33).
+- **The morning energy question (*Health*) is not one of the nudges**: silent, once a day, and it says nothing about what the user is
+  doing. It neither records nor asks the gap, and writes no `NudgeLog` row: whether it was answered is Health's, kept out of the nudge
+  numbers.
 - **The start ramp goes first** where several are evaluated together (a block's start doesn't come again, decision 10-8).
 - Apart from that, the "Phone away" timer the drift nudge, the ramp and the heads-up read, the ramp's **Not this one**
   quieting the drift nudge for its block, and the heads-up announcing the next block to the ramp, every nudge decides alone.

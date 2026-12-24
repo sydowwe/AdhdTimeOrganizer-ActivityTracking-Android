@@ -35,7 +35,10 @@ Moved out of `CLAUDE.md`, whose index says which file holds a section named here
   under it, and the top 3 apps. A tap opens the status screen. **This phone only**: an all-devices total needs a new
   tracker route, because `activity-tracking/unified/*` refuses a tracker token (decision 19-3; `docs/ideas.md` #3).
 - **The line** says one thing, first match wins: "Usage access is off" (the total shows "–"), "Paused until 15:00", "now: Thesis
-  until 11:30", "Fits now: Call the insurer" (prompt 43), or nothing. A tap on it is the widget's one tap: the status screen.
+  until 11:30", "Fits now: Call the insurer" (prompt 43), or nothing. A tap on it opens the status screen, like the rest.
+- **Health's two rows** (*Health*, 2026-12-24) come under the line, before the apps, each only while it has something to say, and
+  take their own taps: "Meds · 08:00" logs a dose, "Energy now 1–5" notes the energy. They are drawn from what `health/` keeps (its
+  `HealthMonitor.standing`), never a name. Both together need about 70 dp, so the smallest widget cuts the apps, then the buttons.
 - **"Fits now" is the first suggestion only, and ends when it stops fitting** (decision 43-1): its estimate before the free time
   ends, as the server itself drops it then; without an estimate when the free time ends; in open-ended time at the next local
   midnight. A to-do done, or a timer started, since the last sync shows until the next one.
@@ -50,8 +53,9 @@ Moved out of `CLAUDE.md`, whose index says which file holds a section named here
   now. Split-screen counts once in the total, and fully for each app. **The read starts 6 h before midnight** and clips to the
   day: a read from midnight never sees the resume of a sitting crossing it (a sitting over 6 h long and still going is missed).
 - **When it draws (decision 19-5):** after every sync run, the only draw that asks `/now`; on a pause starting or ending; on a
-  sign-out from the status screen; and on one inexact `setAndAllowWhileIdle(RTC)` alarm at the next moment its text is wrong (a
-  block's start or end, the to-do no longer fitting, a pause's end, local midnight). `RTC`, not a wake-up: it comes when the phone is
+  sign-out from the status screen; when a dose or a check-in is logged on the phone; and on one inexact
+  `setAndAllowWhileIdle(RTC)` alarm at the next moment its text is wrong (a block's start or end, the to-do no longer fitting, a
+  pause's end, local midnight, a dose's time, an hour after one, 04:00). `RTC`, not a wake-up: it comes when the phone is
   next awake. A boot redraws it through `onUpdate`. **The total can be up to a sync old**; a block, a to-do or a day never outlives its
   end. With no widget
   placed nothing runs at all. The first one placed asks for a sync, since no block was kept before it.
@@ -66,7 +70,7 @@ Moved out of `CLAUDE.md`, whose index says which file holds a section named here
   An ordinary tile gets `onStartListening` each time the shade shows it, so nothing tells it about a pause; a Resume from the
   notification with the shade still open shows at the next opening. `requestListeningState` would not help: it reaches
   only active tiles.
-- **A long press on either tile opens the status screen** (`QS_TILE_PREFERENCES` on `MainActivity`). The filter is per package,
+- **A long press on any of the app's tiles opens the status screen** (`QS_TILE_PREFERENCES` on `MainActivity`). The filter is per package,
   so the Capture tile got it too; before, it opened the system's app info.
 - The pause card has **"Add the tile"** on Android 13+, like Quick capture's.
 - **Not seen on a device**: the widget, its "Fits now" line, the "Do this next" card, the tile and the long press have only been built,

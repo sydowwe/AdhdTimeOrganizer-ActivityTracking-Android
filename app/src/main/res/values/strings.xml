@@ -259,6 +259,8 @@
     <string name="channel_server_planner_description">A planned block running past its end, and others you turn on in the web app</string>
     <string name="channel_server_limits">Daily limits reached elsewhere</string>
     <string name="channel_server_limits_description">A daily limit your time at the desk or on another device reached</string>
+    <string name="channel_server_health">Health</string>
+    <string name="channel_server_health_description">Doses, refills, appointments and checkups you turned reminders on for in the web app. On a locked screen that hides content it says only \"Health\".</string>
     <string name="channel_server_other">Other notifications from the web app</string>
     <string name="channel_server_other_description">A tracker that went quiet, and anything else you turn on in the web app</string>
     <string name="push_action_failed">Couldn\'t do that from here. Tap the notification to open it in the web app.</string>
@@ -492,6 +494,54 @@
     <string name="receipt_answer_doesnt_match">The receipt couldn\'t be saved: eKasa answered with a different receipt than this code names.</string>
     <string name="receipt_not_a_purchase">The receipt couldn\'t be saved: it isn\'t a purchase.</string>
     <string name="receipt_lines_dont_match">The receipt couldn\'t be saved: its lines don\'t add up to its total.</string>
+
+    <!-- Health: the "Meds" and "Energy" tiles, their dialogs, the widget's two rows and the morning question. The words are the
+         web's. No medication's name is ever a string here: names show only in the picker, straight from the server. -->
+    <string name="meds_tile_label">Meds</string>
+    <string name="energy_tile_label">Energy</string>
+    <string name="widget_meds">Meds · %1$s</string>
+    <string name="health_waiting">Saved, will send</string>
+    <string name="health_saved">Saved</string>
+    <string name="health_not_stored">Couldn\'t save. Try again.</string>
+    <string name="health_signed_out">Sign in to the app first.</string>
+    <string name="meds_pick_title">Which one did you take?</string>
+    <string name="meds_loading">Loading…</string>
+    <string name="meds_not_loaded">Your medications couldn\'t be loaded. Check your connection.</string>
+    <string name="meds_try_again">Try again</string>
+    <string name="meds_none">You have no medications yet. Add them in the web app, under Health.</string>
+    <string name="meds_log_one">Log one</string>
+    <string name="meds_skipped">%1$s skipped</string>
+    <string name="meds_last_taken">Last taken %1$s</string>
+    <string name="meds_already_title">Already taken at %1$s</string>
+    <string name="meds_already_text">Log another dose?</string>
+    <string name="meds_already_yes">Log another</string>
+    <string name="meds_already_no">No</string>
+    <string name="meds_refused">The server didn\'t take it. Check today\'s doses in the web app.</string>
+    <string name="energy_ask">How much energy do you have now?</string>
+    <string name="energy_ask_short">Energy now</string>
+    <string name="energy_done">Done</string>
+    <string name="energy_step_1">none</string>
+    <string name="energy_step_5">lots</string>
+    <string name="energy_step_1_of_5">Energy 1 of 5, none</string>
+    <string name="energy_step_2_of_5">Energy 2 of 5, a little</string>
+    <string name="energy_step_3_of_5">Energy 3 of 5, some</string>
+    <string name="energy_step_4_of_5">Energy 4 of 5, quite a lot</string>
+    <string name="energy_step_5_of_5">Energy 5 of 5, lots</string>
+    <string name="mood_ask">Mood (optional)</string>
+    <string name="mood_step_1">bad</string>
+    <string name="mood_step_5">great</string>
+    <string name="mood_step_1_of_5">Mood 1 of 5, bad</string>
+    <string name="mood_step_2_of_5">Mood 2 of 5, not great</string>
+    <string name="mood_step_3_of_5">Mood 3 of 5, okay</string>
+    <string name="mood_step_4_of_5">Mood 4 of 5, good</string>
+    <string name="mood_step_5_of_5">Mood 5 of 5, great</string>
+    <string name="step_1" translatable="false">1</string>
+    <string name="step_2" translatable="false">2</string>
+    <string name="step_3" translatable="false">3</string>
+    <string name="step_4" translatable="false">4</string>
+    <string name="step_5" translatable="false">5</string>
+    <string name="channel_energy_question">Morning energy question</string>
+    <string name="channel_energy_question_description">Asks once, silently, after your first unlock of the day how much energy you have. Turned on in the web app\'s Health settings.</string>
 
     <!-- Ignored apps: status card -->
     <string name="ignored_card_hint">An ignored app isn\'t recorded on this phone, and the time already stored for it is deleted.</string>
