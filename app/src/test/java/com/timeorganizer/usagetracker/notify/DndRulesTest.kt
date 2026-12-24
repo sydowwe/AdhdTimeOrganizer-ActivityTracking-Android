@@ -35,20 +35,22 @@ class DndRulesTest {
     }
 
     @Test
-    fun throughTheMode_everyNudgeAndTheTimerPush_notTheRest() {
+    fun throughTheMode_everyNudgeTheTimerPushAndHealth_notTheRest() {
         val through = Notifications.FOCUS_BYPASS_CHANNELS.toSet()
 
         assertEquals(
             setOf(
                 Notifications.CHANNEL_DRIFT, Notifications.CHANNEL_START_RAMP, Notifications.CHANNEL_BREAKS,
                 Notifications.CHANNEL_BLOCK_END, Notifications.CHANNEL_TIME_CHIME, Notifications.CHANNEL_LOOP_CHECK,
-                Notifications.CHANNEL_PHONE_AWAY, Notifications.CHANNEL_BUDGET, ServerChannel.TIMERS.id
+                Notifications.CHANNEL_PHONE_AWAY, Notifications.CHANNEL_BUDGET, ServerChannel.TIMERS.id,
+                ServerChannel.HEALTH.id
             ),
             through
         )
         for (quiet in listOf(
             Notifications.CHANNEL_SYNC_PROBLEMS, Notifications.CHANNEL_EVENING_REVIEW, Notifications.CHANNEL_PAUSE,
-            Notifications.CHANNEL_FOREGROUND_WATCH, ServerChannel.REMINDERS.id, ServerChannel.OTHER.id
+            Notifications.CHANNEL_FOREGROUND_WATCH, Notifications.CHANNEL_ENERGY_QUESTION, ServerChannel.REMINDERS.id,
+            ServerChannel.OTHER.id
         )) {
             assertFalse(quiet, quiet in through)
         }

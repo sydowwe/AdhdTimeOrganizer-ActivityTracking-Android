@@ -234,7 +234,7 @@ object Notifications {
                     .setDescription(context.getString(R.string.channel_energy_question_description))
                     .setShowBadge(false)
                     .build(),
-                NotificationChannelCompat.Builder(ServerChannel.OTHER.id,NotificationManagerCompat.IMPORTANCE_DEFAULT)
+                NotificationChannelCompat.Builder(ServerChannel.OTHER.id, NotificationManagerCompat.IMPORTANCE_DEFAULT)
                     .setName(context.getString(R.string.channel_server_other))
                     .setDescription(context.getString(R.string.channel_server_other_description))
                     .build()
@@ -244,13 +244,14 @@ object Notifications {
 
     /**
      * The channels that get through the app's own focus mode (prompt 30, decision 30-3): every nudge — drift, the start ramp,
-     * the break, the block-end heads-up, the chime, the loop check with its "Phone away" end, the daily limits — and the
-     * server's timer pushes (a pomodoro phase ending). Not the sync warnings, the evening review, the pause or the server's
-     * other kinds: those wait for the block's end like everyone else's.
+     * the break, the block-end heads-up, the chime, the loop check with its "Phone away" end, the daily limits — and two of the
+     * server's: its timer pushes (a pomodoro phase ending) and Health's, for the dose reminders (the owner, 2026-12-24; a
+     * channel is let through whole, so a refill or an appointment comes too). Not the sync warnings, the evening review, the
+     * pause or the server's other kinds: those wait for the block's end like everyone else's.
      */
     val FOCUS_BYPASS_CHANNELS: List<String> = listOf(
         CHANNEL_DRIFT, CHANNEL_START_RAMP, CHANNEL_BREAKS, CHANNEL_BLOCK_END, CHANNEL_TIME_CHIME, CHANNEL_LOOP_CHECK,
-        CHANNEL_PHONE_AWAY, CHANNEL_BUDGET, ServerChannel.TIMERS.id
+        CHANNEL_PHONE_AWAY, CHANNEL_BUDGET, ServerChannel.TIMERS.id, ServerChannel.HEALTH.id
     )
 
     /**
@@ -258,8 +259,8 @@ object Notifications {
      * otherwise, so the app's channels behave exactly as before when the feature is off. Android honours the change only from
      * an app with Do Not Disturb access, and only on a channel whose settings the user hasn't changed by hand
      * ([focusChannelsNotThrough] counts those). The app still keeps its nudges quiet itself during the user's own Do Not
-     * Disturb (`PhoneSilence`); the server's timer push does not ask, so with the feature on it also rings through a
-     * priority-only Do Not Disturb of the user's own.
+     * Disturb (`PhoneSilence`); the server's timer and Health pushes do not ask, so with the feature on they also ring through
+     * a priority-only Do Not Disturb of the user's own.
      */
     fun applyFocusBypass(context: Context, on: Boolean) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return

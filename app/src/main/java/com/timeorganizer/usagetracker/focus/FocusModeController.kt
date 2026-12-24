@@ -23,8 +23,8 @@ import com.timeorganizer.usagetracker.R
  *
  * **What the mode lets through** (decision 30-6): alarms and media, calls from starred contacts and repeat callers; no
  * messages, conversations, reminders, events or system sounds. Notifications it silences don't peek, light, badge, wake the
- * ambient display or show their status-bar icon, but stay in the shade. The app's own nudge channels and the server's timer
- * channel are marked to override Do Not Disturb (`Notifications.applyFocusBypass`) and get through, as "priority channels"
+ * ambient display or show their status-bar icon, but stay in the shade. The app's own nudge channels and the server's timer and
+ * Health channels are marked to override Do Not Disturb (`Notifications.applyFocusBypass`) and get through, as "priority channels"
  * (decision 30-3). On Android 15+ the user can change all of this in Settings → Modes, and Android keeps their changes.
  *
  * **The grey screen** (Android 15+, decision 30-4) is the mode's `ZenDeviceEffects` grayscale, one of the four effects an

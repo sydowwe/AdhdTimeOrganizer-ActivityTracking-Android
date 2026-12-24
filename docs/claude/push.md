@@ -36,8 +36,8 @@ Moved out of `CLAUDE.md`, whose index says which file holds a section named here
   `MedicationDoseFollowUp`, `MedicationWearingOff`, `MedicationRefillDue`, `PrescriptionExpiring`, `AppointmentUpcoming`,
   `CheckupDue`). **Private on a locked screen**: where the user hides sensitive content it says only "Health"
   (`setPublicVersion`). The second ring for a dose carries the first one's `tag`, so it replaces it. After Done on one, the Meds tile
-  and the widget are read again and redrawn. It doesn't get through the app's focus mode (decision 30-3: of the server's kinds only
-  the timers do).
+  and the widget are read again and redrawn. **It gets through the app's focus mode** (the owner, 2026-12-24, for the dose
+  reminders), all seven kinds, as the timers do. See *Focus mode*.
 - **A tap** opens `WEB_APP_ROOT` + the route (a path only; anything else opens the root). **A button** (`PushActionReceiver`)
   posts `tracker/android/notifications/{id}/action/{action}` (decision 22-4): done → the notification goes; anything else
   (409 gone, 404, offline) leaves it up with a toast saying to tap it — an activity can't be started from a receiver.

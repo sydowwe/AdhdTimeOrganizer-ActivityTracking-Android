@@ -569,8 +569,8 @@ feature is on). Decisions 30-1 to 30-6 in the server repo's `review/androidTrack
   Settings → Modes, below it only by editing the rule's policy in code.
 - **The user's own priority-only Do Not Disturb during a block** reads as the app's own mode (Android reports one filter for every
   mode), so the nudges speak through it until the block ends. Android 15's own-state read narrows it only for the app's mode.
-- **The server's timer push rings through the user's own priority-only Do Not Disturb** while the feature is on, since its channel
-  overrides Do Not Disturb and it doesn't ask `PhoneSilence`.
+- **The server's timer and Health pushes (Health since 2026-12-24) ring through the user's own priority-only Do Not Disturb** while
+  the feature is on, since their channels override Do Not Disturb and they don't ask `PhoneSilence`.
 - **An exact wake.** The mode turns on with an inexact alarm, so in Doze it can come a few minutes into the block.
 - **A block's start offline for a block never heard of.** The kept blocks are `/now`'s current and next only.
 

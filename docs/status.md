@@ -19,7 +19,8 @@ _Last updated: 2026-12-24._
   **Order:** the test database's migrations first, then the test server's deploy (its Health routes), then a build with this on a
   phone. Without the routes the app shows nothing and keeps a tapped dose for a day.
   On the device: add both tiles; one tap with one open dose, the picker with two, a second tap ("Already taken at …"); airplane mode
-  ("Saved, will send", then sent); the widget's rows at its smallest size; a reminder on a locked screen with sensitive content hidden;
+  ("Saved, will send", then sent); the widget's rows at its smallest size; a reminder on a locked screen with sensitive content hidden,
+  and one ringing during a focus-mode block;
   the question's five buttons, collapsed and expanded, on MIUI and One UI; the decision log's `health` lines.
 - **Built since 1.7.1 and never confirmed on a device:** the review fixes, "Counted vs Android" (20), Diagnostics (24), the block-end
   heads-up and stop notes (33), the block countdown and its status-bar chip (32), focus mode and its grey screen (30), nudge outcomes
@@ -53,10 +54,6 @@ the breaker, in `CLAUDE.md` (*The wire contract*). Things a later change must re
    an ordinary "waiting").
 
 ## Open questions for the owner
-
-- Should a dose reminder get through the app's focus mode? Today it doesn't: decision 30-3 lets only the server's timers through, so a
-  ring during a planned block is silent until the shade is opened. Adding `server_health` to `Notifications.FOCUS_BYPASS_CHANNELS` is
-  the whole change.
 
 - Item 3 reuses `SESSION_ENDED`, so a lost Keystore key is notified as "Signed out by the server". The text below
   that title is right, the title isn't quite. Its own reason and wording, or fine as it is?

@@ -9,7 +9,7 @@
     <!-- The status screen's card. -->
     <string name="focus_card_title">Focus mode</string>
     <string name="focus_card_switch">Silence the phone during planned blocks</string>
-    <string name="focus_card_hint">Turns on Android\'s Do Not Disturb for each block, from its start whether or not you\'ve started it. Alarms, media, starred contacts and repeat callers get through, and so do this app\'s nudges. Turning it off from the Do Not Disturb tile ends it for that block.</string>
+    <string name="focus_card_hint">Turns on Android\'s Do Not Disturb for each block, from its start whether or not you\'ve started it. Alarms, media, starred contacts and repeat callers get through, and so do this app\'s nudges, your timers and Health reminders. Turning it off from the Do Not Disturb tile ends it for that block.</string>
     <string name="focus_card_grey">Grey screen during blocks</string>
     <string name="focus_card_grey_needs_grant">Grey screen: this phone needs a one-time grant from a computer:\n%1$s</string>
     <string name="focus_card_on_until">On until %1$s</string>
@@ -19,8 +19,8 @@
     <string name="focus_card_allow">Allow</string>
     <string name="focus_card_rule_disabled">Turned off in Android\'s settings (Modes, or Do Not Disturb schedules). Turn it back on there.</string>
     <plurals name="focus_card_not_through">
-        <item quantity="one">%d of this app\'s nudges can\'t get through: its notification settings were changed by hand. Turn on \"Override Do Not Disturb\" on its page.</item>
-        <item quantity="other">%d of this app\'s nudges can\'t get through: their notification settings were changed by hand. Turn on \"Override Do Not Disturb\" on their pages.</item>
+        <item quantity="one">%d of this app\'s notification types can\'t get through: its notification settings were changed by hand. Turn on \"Override Do Not Disturb\" on its page.</item>
+        <item quantity="other">%d of this app\'s notification types can\'t get through: their notification settings were changed by hand. Turn on \"Override Do Not Disturb\" on their pages.</item>
     </plurals>
 
     <!-- The settings screen's card: the access is set once, on the system's page. -->

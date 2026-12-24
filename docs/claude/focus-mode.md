@@ -22,7 +22,8 @@ Moved out of `CLAUDE.md`, whose index says which file holds a section named here
   callers; no messages, conversations, reminders, events or system sounds. Silenced notifications don't peek, light, badge, wake
   the ambient display or show their status-bar icon, but stay in the shade. On Android 15+ the user may change any of it in
   Settings → Modes, and Android keeps their changes over the app's.
-- **The app's own nudges get through (decision 30-3)** — all seven, the "Phone away" end and the server's timer push
+- **The app's own nudges get through (decision 30-3)** — all seven, the "Phone away" end, the server's timer push and, since
+  2026-12-24, Health's (for the dose reminders; a channel goes through whole, so a refill or an appointment too)
   (`Notifications.FOCUS_BYPASS_CHANNELS`): `applyFocusBypass` marks those channels "override Do Not Disturb" while the feature runs
   (switch on, signed in, access) and clears the mark otherwise, and the mode allows priority channels. **Android takes the mark
   only from an app with Do Not Disturb access, and only on a channel the user hasn't changed by hand**; the card counts the ones
@@ -31,8 +32,8 @@ Moved out of `CLAUDE.md`, whose index says which file holds a section named here
 - **`PhoneSilence` tells the app's mode from the user's (`DndRules`, pure, `DndRulesTest`):** priority-only while the app's mode is
   on reads as the app's own and holds nothing; the user's own Do Not Disturb, or anything stricter than the app's mode (alarms only,
   total silence), still holds every nudge. **Accepted:** the user's own priority-only Do Not Disturb turned on during a block reads
-  as the app's mode until the block ends. The server's timer push doesn't ask `PhoneSilence`, so with the feature on it also rings
-  through the user's own priority-only Do Not Disturb.
+  as the app's mode until the block ends. The server's timer and Health pushes don't ask `PhoneSilence`, so with the feature on they
+  also ring through the user's own priority-only Do Not Disturb.
 - **The grey screen (decision 30-4)** is the mode's `ZenDeviceEffects` grayscale, one of the four effects an app may set on Android
   15 (grayscale, dim wallpaper, dark theme, no ambient display; the rest are the system's). The switch updates the mode in place,
   only when it differs: no effects read back as `null`, which is "not grey" (`FocusRules.needsGreyUpdate`). Android answers each

@@ -199,7 +199,7 @@ object FocusModeMonitor {
         val removed = step.removeRule && prefs.ruleId != null
         if (step.removeRule) FocusModeController.remove(app, prefs)
 
-        // The nudges and the timer push get through the mode only while it runs (decision 30-3); otherwise as before.
+        // The nudges and the server's timer and Health pushes get through only while it runs (decision 30-3); otherwise as before.
         Notifications.applyFocusBypass(app, running)
 
         // The grey screen without the Modes API (decision 30-7): color correction, for the block the mode runs for. Where the
