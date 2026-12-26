@@ -80,6 +80,8 @@ data class DriftStretch(val inAppMs: Long, val inFront: String?)
  * - **Held, never dropped**: the server's silence, a call, DND, car mode, the loop check's "Phone away" timer and another
  *   nudge in the last 10 minutes (`NudgeGap`) make a due nudge wait; it is said once they are over, if still due.
  * - **Withdrawn** when its block ends or another block takes over.
+ * - **Never in a booked appointment** ([NowBlock.isFixed]): a phone in the waiting room is no drift. A block of the user's own
+ *   beside it still counts.
  */
 object DriftPolicy {
 
@@ -154,7 +156,7 @@ object DriftPolicy {
         }
 
         // An answer may be reused for 30 s: a block it still lists can have ended meanwhile, and its end is in the past.
-        val block = facts.current.firstOrNull { it.endMs > nowMs }
+        val block = facts.current.firstOrNull { !it.isFixed && it.endMs > nowMs }
             ?: return DriftStep(DriftState.NONE, cancel = state.showing, recheckAtMs = nextStartToWatch(facts, nowMs))
 
         // A block moved or extended keeps its id: take its latest end. Another block starts everything again, settled
@@ -228,16 +230,16 @@ object DriftPolicy {
         if (!enabled || facts == null || facts.silent) return null
         val until = mutableListOf<Long>()
         facts.current
-            .filterNot { (it.plannerTaskId == state.blockId && state.done) || it.plannerTaskId == state.quietBlockId }
+            .filterNot { it.isFixed || (it.plannerTaskId == state.blockId && state.done) || it.plannerTaskId == state.quietBlockId }
             .maxOfOrNull { it.endMs }
             ?.let { until += it }
         facts.next
-            ?.takeIf { it.startMs - nowMs <= WATCH_AHEAD_MS && it.plannerTaskId != state.quietBlockId }
+            ?.takeIf { !it.isFixed && it.startMs - nowMs <= WATCH_AHEAD_MS && it.plannerTaskId != state.quietBlockId }
             ?.let { until += it.endMs }
         return until.filter { it > nowMs }.maxOrNull()
     }
 
     /** Outside a block: look again when the next one starts, if that is soon, so an app already open is caught. */
     private fun nextStartToWatch(facts: NowFacts, nowMs: Long): Long? =
-        facts.next?.startMs?.takeIf { it > nowMs && it - nowMs <= WATCH_AHEAD_MS }
+        facts.next?.takeUnless { it.isFixed }?.startMs?.takeIf { it > nowMs && it - nowMs <= WATCH_AHEAD_MS }
 }

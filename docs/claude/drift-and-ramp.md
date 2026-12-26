@@ -13,6 +13,8 @@ Moved out of `CLAUDE.md`, whose index says which file holds a section named here
   like the desktop's, and unmapped time is neither on nor off the plan. **The grace:** time in front of any of them adds
   up; out of them for up to a minute pauses the count, longer starts it over; only time inside the block counts.
   Split-screen overlap once.
+- **Never in a booked appointment** (`/now`'s `isFixed`; owner, 2026-12-26): Health's and Life admin's blocks are at an hour of
+  their own, and a phone in the waiting room is no drift. It isn't watched for either. The user's own block beside one still counts.
 - **One nudge per block.** Back to it, Switch plan and a swipe end it for the block; 5 more minutes asks once more 5 min
   later if a distraction app is in front then (or once one has been for the grace again), and may be asked again. A new
   block starts everything again and withdraws the old block's nudge; the block ending withdraws it too.
@@ -36,7 +38,9 @@ Moved out of `CLAUDE.md`, whose index says which file holds a section named here
   timer?"* (or *"Thesis started 20 min ago"*) — with **Start now**, **In 2 min** and **Not this one**. Its own channel
   (`start_ramp`: high importance, the chime's short vibration, no sound) and id 9. **On by default**; the status screen's
   "Start ramp" card has the switch and **which blocks**: *Every block* / *All but Optional* (default) / *Critical only*, from
-  the planner's own importance (`/now`'s `isOptional` / `isCritical`, server-computed).
+  the planner's own importance (`/now`'s `isOptional` / `isCritical`, server-computed). **Never a booked appointment**
+  (`isFixed`; owner, 2026-12-26), whatever the choice: its own reminder is the only one, and there is no timer to start. The
+  block-end heads-up still counts it as a block.
 - **All of it is `StartRampPolicy`** (pure, `StartRampPolicyTest`), the desktop tracker's `StartRampPolicy` for the phone.
   **Late** it says how late, only while 10 min of the block are left (up to 3 min late always). **Settled without a word**
   when the block is already started, when the desk's last minutes inside it were on plan (`/now`'s `recent`; the desktop's own

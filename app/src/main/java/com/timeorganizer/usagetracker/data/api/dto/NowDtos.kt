@@ -79,7 +79,9 @@ data class TrackerNowBlockDto(
      * activity's blocks in 14 days, the to-do item's first, never the block's own. `null` with none, and from an older server.
      * User-authored: never log it.
      */
-    val lastStopNote: String? = null
+    val lastStopNote: String? = null,
+    /** Another area's block at an hour of its own, a booked appointment. Missing (an older server) reads as `false`. */
+    val isFixed: Boolean = false
 )
 
 /** `POST tracker/stop-note` (prompt 33, desktop prompt 27): "where I stopped" on [plannerTaskId], one line. */

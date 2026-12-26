@@ -19,7 +19,12 @@ data class NowBlock(
     /** Critical or ranked above it: all the start ramp's "Critical only" asks about. */
     val isCritical: Boolean = false,
     /** Where the user stopped last time on this activity, the server's choice (prompt 33); `null` with none. User-authored. */
-    val lastStopNote: String? = null
+    val lastStopNote: String? = null,
+    /**
+     * A booked appointment: it happens at its hour whatever the user does, and its own reminder is the only one. No start ramp, no drift
+     * nudge (owner, 2026-12-26).
+     */
+    val isFixed: Boolean = false
 )
 
 /** What the desk was doing in its last minutes: the busiest slice the server could name. */
@@ -109,7 +114,8 @@ data class NowFacts(
                 block.activityId.takeIf { it > 0 },
                 isOptional = block.isOptional,
                 isCritical = block.isCritical,
-                lastStopNote = block.lastStopNote?.takeIf { it.isNotBlank() }
+                lastStopNote = block.lastStopNote?.takeIf { it.isNotBlank() },
+                isFixed = block.isFixed
             )
         }
 

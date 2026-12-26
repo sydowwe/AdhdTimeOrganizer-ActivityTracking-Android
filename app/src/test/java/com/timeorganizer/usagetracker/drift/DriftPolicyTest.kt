@@ -54,6 +54,30 @@ class DriftPolicyTest {
 
     private val nudgedInThesis = DriftState(blockId = 7, blockEndMs = min(90), done = true, showing = true)
 
+    // ---- a booked appointment -------------------------------------------------
+
+    /** The waiting room: a phone in the hand there is no drift, and nothing needs watching for it. */
+    @Test
+    fun inABookedAppointment_nothingIsSaid_andNothingWatched() {
+        val appointment = thesis.copy(isFixed = true)
+
+        val step = inInstagram(fromSecond = 600, nowSecond = 700, facts = facts(current = listOf(appointment)))
+
+        assertNull(step.post)
+        assertEquals(DriftState.NONE, step.state)
+        assertNull(DriftPolicy.watchUntil(DriftState.NONE, facts(current = listOf(appointment)), min(10), enabled = true))
+        assertNull(
+            DriftPolicy.watchUntil(DriftState.NONE, facts(current = emptyList(), next = email.copy(isFixed = true)), min(80), enabled = true)
+        )
+    }
+
+    @Test
+    fun theUsersOwnBlock_besideAnAppointment_stillNudges() {
+        val facts = facts(current = listOf(thesis.copy(plannerTaskId = 6, isFixed = true), thesis))
+
+        assertEquals(DriftNudge(thesis, instagram), inInstagram(fromSecond = 600, nowSecond = 630, facts = facts).post)
+    }
+
     // ---- the grace ----------------------------------------------------------
 
     @Test

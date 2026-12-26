@@ -138,6 +138,28 @@ class StartRampPolicyTest {
         assertNull(step.wakeAtMs)
     }
 
+    /** The dentist: its own reminder rings, and there is no timer to start. */
+    @Test
+    fun aBookedAppointment_isNeverAskedAbout_whateverTheChoice() {
+        val appointment = thesis.copy(isFixed = true, isCritical = true)
+
+        for (blocks in RampBlocks.entries) {
+            val step = StartRampPolicy.decide(StartRampState.NONE, input(sec(5), facts(current = listOf(appointment)), blocks = blocks))
+            assertNull("$blocks", step.post)
+        }
+        assertNull(
+            "no alarm for its start",
+            decide(nowMs = min(-30), facts = facts(current = emptyList(), next = appointment)).wakeAtMs
+        )
+    }
+
+    @Test
+    fun theUsersOwnBlock_besideAnAppointment_isStillAskedAbout() {
+        val step = decide(facts = facts(current = listOf(thesis.copy(plannerTaskId = 6, isFixed = true), thesis)))
+
+        assertEquals(thesis, step.post?.block)
+    }
+
     // ---- already under way ------------------------------------------------------
 
     @Test

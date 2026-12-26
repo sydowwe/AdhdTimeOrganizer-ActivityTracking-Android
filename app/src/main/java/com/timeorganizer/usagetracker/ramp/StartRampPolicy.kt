@@ -92,7 +92,8 @@ data class StartRampStep(
  * - **When.** At a block's start (an alarm planned from `/now`'s `next`), or later, from the blocks covering now: "Thesis
  *   started 20 min ago". Late only while [MIN_LEFT_WHEN_LATE_MS] of the block is left; asking about a block nearly over
  *   only makes someone feel behind.
- * - **Which blocks** — [RampBlocks], from the planner's importance; All but Optional by default.
+ * - **Which blocks** — [RampBlocks], from the planner's importance; All but Optional by default. Never a booked appointment
+ *   ([NowBlock.isFixed]), whatever the choice: its own reminder is the only one.
  * - **Settled without a word** when the block is already under way (started in the planner — the web app's timer marks it
  *   — or from this ramp, or the desk's last minutes inside it were on plan, the desktop's own test), or too late.
  * - **Held, never dropped**: while the desk is in use (the desktop tracker's own ramp asks there, and asks nothing once the
@@ -169,7 +170,7 @@ object StartRampPolicy {
         val started = listed.filter { it.startMs <= nowMs && nowMs < it.endMs }.sortedBy { it.startMs }
         for (block in started) {
             val id = block.plannerTaskId
-            if (!input.blocks.admits(block) || id in current.settled) continue
+            if (!asksAbout(block, input.blocks) || id in current.settled) continue
 
             val isAgain = current.againBlockId == id
             val againAtMs = current.againAtMs
@@ -236,6 +237,8 @@ object StartRampPolicy {
         return withdrawn.copy(settled = state.settled - blockId, againBlockId = blockId, againAtMs = nowMs + AGAIN_MS)
     }
 
+    private fun asksAbout(block: NowBlock, blocks: RampBlocks): Boolean = !block.isFixed && blocks.admits(block)
+
     /**
      * The desk's last minutes were on plan and its newest one ended inside [block]: it is under way, started or not, as the
      * desktop's ramp reads an on-plan minute. Minutes from before the block say nothing about it.
@@ -292,9 +295,9 @@ object StartRampPolicy {
 
     /** The alarm: the next block's first ask when it is one to ask about, an announced block's wait ending, or an "In 2 min". */
     private fun wakeAt(state: StartRampState, facts: NowFacts, blocks: RampBlocks, nowMs: Long): Long? = listOfNotNull(
-        facts.next?.takeIf { blocks.admits(it) && it.plannerTaskId !in state.settled }
+        facts.next?.takeIf { asksAbout(it, blocks) && it.plannerTaskId !in state.settled }
             ?.let { firstAsk(state, it) }?.takeIf { it > nowMs },
-        facts.current.filter { blocks.admits(it) && it.plannerTaskId in state.announced && it.plannerTaskId !in state.settled }
+        facts.current.filter { asksAbout(it, blocks) && it.plannerTaskId in state.announced && it.plannerTaskId !in state.settled }
             .map { firstAsk(state, it) }.filter { it > nowMs }.minOrNull(),
         state.againAtMs?.takeIf { it > nowMs }
     ).minOrNull()

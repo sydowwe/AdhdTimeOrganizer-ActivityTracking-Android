@@ -84,8 +84,17 @@ class NowFactsTest {
         val block = facts.current.single()
         assertFalse(block.isOptional)
         assertFalse(block.isCritical)
+        assertFalse("a server from before 2026-12-26 has no fixed blocks", block.isFixed)
         assertNull("absent is unknown, never \"no timer\"", facts.timerRunning)
         assertNull("a server from before the stop notes (2026-11-29) has none", block.lastStopNote)
+    }
+
+    /** A booked appointment (2026-12-26): read as anything else, the phone would offer to start the dentist. */
+    @Test
+    fun theFreeSample_hasAFixedBlockNext() {
+        val facts = NowFacts.from(gson.fromJson(samples["nowFree"], TrackerNowResponse::class.java))
+
+        assertEquals(true, facts.next?.isFixed)
     }
 
     /** Prompt 33: a blank note is no note, so the ramp never leads with "Last time: ". */

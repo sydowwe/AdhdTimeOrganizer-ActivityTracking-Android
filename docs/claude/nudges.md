@@ -5,7 +5,8 @@ Moved out of `CLAUDE.md`, whose index says which file holds a section named here
 ## `/now` — what every nudge asks first
 - **`GET tracker/android/now`** is the server's view of right now: `silentReason` (an away day, quiet hours, absent — any
   value, an unknown one included, means silent), the open blocks covering now and the next (each with its `activityId`,
-  read since prompt 08, and `isOptional` / `isCritical` since prompt 10), whether a timer runs (`timerRunning`, prompt 10;
+  read since prompt 08, `isOptional` / `isCritical` since prompt 10, and `isFixed` since 2026-12-26: a booked appointment, which
+  neither the start ramp nor the drift nudge speaks about; missing on an older server = false), whether a timer runs (`timerRunning`, prompt 10;
   missing on an older server = unknown), the desk's last active minute
   (`lastActiveAt`), `isIdle` and what its last five minutes resolved to (`recent`, busiest first, each with `onPlan`), the
   distraction packages, and the user's next morning (`nextWakeUpAt`, prompt 17: the planner day's wake-up, else their
