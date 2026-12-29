@@ -9,13 +9,11 @@ _Last updated: 2026-12-29._
 ## Where things stand
 
 - **The newest version is 1.11.1 (code 16), tag `v1.11.1`** (2026-12-29), published on the test site's `/android` page; the same code
-  as 1.11.0. **The Xiaomi has 1.11.0** (over USB, 2026-12-29, from 1.6.0). The last install this file knows of on the S23 is 1.8.0
-  (2026-11-25). Local `main` is ahead of `origin/main`.
+  as 1.11.0. **The S23 has 1.11.1** (published for it, 2026-12-29) and **the Xiaomi 1.11.0** (over USB, the same day, from 1.6.0),
+  left there to see whether the update notification appears.
 - **New in 1.11.0:** the grey screen through colour correction (prompt 30), charges (37), the receipt scanner (finance RI05), "Do this
   next" (43), Health and voice capture (both below).
-- **Voice capture** (prompt 44; `docs/claude/capture.md`) **works on the Xiaomi** (owner, 2026-12-29: "it works", no single check
-  reported). Not tried on the S23, where the open question is whether two speech apps (Samsung's and Google's) make the phone ask
-  which one each time.
+- **Voice capture** (prompt 44; `docs/claude/capture.md`) **works on both phones** (owner, 2026-12-29; no single check reported).
 - **Health on the phone is built** (server health 4P, 2026-12-24; `CLAUDE.md` → *Health*): the Meds and Energy tiles, the dose queue,
   the widget's two rows, the `server_health` channel, the morning energy question. **Nobody has seen any of it on a device, and it has
   never talked to a real server**, only to the wire sample.

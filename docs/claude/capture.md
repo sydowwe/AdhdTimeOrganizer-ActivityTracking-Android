@@ -25,7 +25,7 @@ Moved out of `CLAUDE.md`, whose index says which file holds a section named here
     line saying why. Only an error's code is ever logged.
   - The speech window is another app's, so 5 s or more of it counts as time in that app. Left so on purpose (decision 44-2).
   - A voice capture opened while a typed one is still open behind other apps comes up on top of it; the typed one stays under it.
-  - The speech window can't be unit-tested. It works on the Xiaomi (owner, 2026-12-29); not tried on the S23 yet.
+  - The speech window can't be unit-tested. It works on the Xiaomi and the S23 (owner, 2026-12-29).
 - **The server does all of it** (`POST tracker/capture`, `{ text, url? }`, shared with the desktop tracker since 2026-11-08 —
   decision 18-2): which activity the text names (reused, an archived one restored, or made), the list, the priority, the name cut and
   the note. The phone sends words and a link and decides nothing else, as with mapping.
