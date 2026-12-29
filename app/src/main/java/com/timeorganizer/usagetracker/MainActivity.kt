@@ -33,6 +33,7 @@ import com.timeorganizer.usagetracker.review.ReviewText
 import com.timeorganizer.usagetracker.capture.CaptureActivity
 import com.timeorganizer.usagetracker.capture.CaptureDatabase
 import com.timeorganizer.usagetracker.capture.CaptureTileService
+import com.timeorganizer.usagetracker.capture.VoiceCaptureTileService
 import com.timeorganizer.usagetracker.chime.ChimeAppsActivity
 import com.timeorganizer.usagetracker.chime.ChimeAppsList
 import com.timeorganizer.usagetracker.chime.ChimeMonitor
@@ -662,11 +663,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Quick capture: the field itself, and on Android 13+ the system's one-tap "add this tile" request. */
+    /** Quick capture: the field itself, and on Android 13+ the system's one-tap "add this tile" request for each of its two tiles. */
     private fun setUpCaptureCard() {
         findViewById<View>(R.id.btnCaptureNow).setOnClickListener { startActivity(CaptureActivity.intent(this)) }
         setUpAddTile(
             R.id.btnCaptureAddTile, CaptureTileService::class.java, R.string.capture_tile_label, R.drawable.ic_stat_capture, R.string.capture_tile_added
+        )
+        setUpAddTile(
+            R.id.btnVoiceAddTile, VoiceCaptureTileService::class.java, R.string.voice_tile_label, R.drawable.ic_stat_voice, R.string.voice_tile_added
         )
     }
 

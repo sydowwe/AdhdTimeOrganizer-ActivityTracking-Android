@@ -29,6 +29,36 @@ class CaptureRulesTest {
         assertFalse(Character.isHighSurrogate(cut.last()))
     }
 
+    // ---- a dictation -------------------------------------------------------
+
+    @Test
+    fun whatWasHeard_fillsAnEmptyField() {
+        assertEquals("Zavolať zubárovi", CaptureRules.joined("", "Zavolať zubárovi"))
+        assertEquals("Zavolať zubárovi", CaptureRules.joined(null, " Zavolať zubárovi "))
+        assertEquals("Zavolať zubárovi", CaptureRules.joined("  ", "Zavolať zubárovi"))
+    }
+
+    /** A second tap on the mic adds to the first, and nothing typed is replaced. */
+    @Test
+    fun whatWasHeard_goesAfterTheText_withOneSpace() {
+        assertEquals("Email the landlord about the heating", CaptureRules.joined("Email the landlord", "about the heating"))
+        assertEquals("Email the landlord about the heating", CaptureRules.joined("Email the landlord ", " about the heating"))
+    }
+
+    @Test
+    fun nothingHeard_changesNothing() {
+        for (heard in listOf(null, "", "  ")) {
+            assertEquals("Email the landlord ", CaptureRules.joined("Email the landlord ", heard))
+            assertEquals("", CaptureRules.joined(null, heard))
+        }
+    }
+
+    @Test
+    fun aDictationPastTheLimit_isStillCutBeforeItIsSent() {
+        val full = CaptureRules.joined("a".repeat(CaptureRules.MAX_TEXT_LENGTH - 2), "heard")
+        assertEquals("a".repeat(CaptureRules.MAX_TEXT_LENGTH - 2) + " h", CaptureRules.typed(full)!!.text)
+    }
+
     // ---- a share -----------------------------------------------------------
 
     /** Chrome's share: the link as the text, the page title as the subject. A to-do named by a URL says nothing. */

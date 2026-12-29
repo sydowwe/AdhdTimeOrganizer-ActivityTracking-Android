@@ -20,6 +20,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
+        <!-- Whether the phone has a speech window, so capture's mic shows only where it works (prompt 44). -->
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
         <!-- Digital Wellbeing, Samsung's and Google's: the comparison screen's shortcut to its app timers (prompt 20). -->
         <package android:name="com.samsung.android.forest" />
         <package android:name="com.google.android.apps.wellbeing" />
@@ -104,8 +108,10 @@
         </activity>
 
         <!--
-            Quick capture's one field (the tile, the shortcut) and the share target ("Save to Inbox"). Exported for the
-            share sheet; its own empty task, so it finishes back to the app it was opened over.
+            Quick capture's one field (the tiles, the shortcuts) and the share target ("Save to Inbox"). Exported for the
+            share sheet; its own empty task, so it finishes back to the app it was opened over. The keyboard is up from the
+            start for typing; voice (prompt 44) keeps it down in code. Another app starting the voice action only opens the
+            system's speech window, and nothing is saved without a tap.
         -->
         <activity
             android:name=".capture.CaptureActivity"
@@ -130,6 +136,18 @@
             android:exported="true"
             android:icon="@drawable/ic_stat_capture"
             android:label="@string/capture_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- The "Speak a thought" Quick Settings tile (prompt 44); the system binds it. -->
+        <service
+            android:name=".capture.VoiceCaptureTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_voice"
+            android:label="@string/voice_tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

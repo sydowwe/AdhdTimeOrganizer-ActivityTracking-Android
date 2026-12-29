@@ -12,6 +12,18 @@
             android:targetPackage="com.timeorganizer.usagetracker"
             android:targetClass="com.timeorganizer.usagetracker.capture.CaptureActivity" />
     </shortcut>
+    <!-- Capture with the speech window already listening (prompt 44). -->
+    <shortcut
+        android:shortcutId="speak_thought"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_voice"
+        android:shortcutShortLabel="@string/voice_shortcut_short"
+        android:shortcutLongLabel="@string/voice_shortcut_long">
+        <intent
+            android:action="com.timeorganizer.usagetracker.capture.VOICE"
+            android:targetPackage="com.timeorganizer.usagetracker"
+            android:targetClass="com.timeorganizer.usagetracker.capture.CaptureActivity" />
+    </shortcut>
     <!-- The receipt scanner (RI05). -->
     <shortcut
         android:shortcutId="scan_receipt"

@@ -1,6 +1,6 @@
 package com.timeorganizer.usagetracker.capture
 
-/** One thought on its way to the server: what `POST tracker/android/capture` is sent. */
+/** One thought on its way to the server: what `POST tracker/capture` is sent. */
 data class CaptureDraft(val text: String, val url: String?)
 
 /** What one capture's answer means for its row in the queue. */
@@ -25,10 +25,10 @@ enum class CaptureSendOutcome {
  */
 object CaptureRules {
 
-    /** The server's `AndroidTrackerCaptureValidator.MaxTextLength`; the server cuts the name and note itself. */
+    /** The server's `TrackerCaptureValidator.MaxTextLength`; the server cuts the name and note itself. */
     const val MAX_TEXT_LENGTH = 10_000
 
-    /** `AndroidTrackerCaptureValidator.MaxUrlLength`. A longer link stays in the text, where it still reaches the note. */
+    /** `TrackerCaptureValidator.MaxUrlLength`. A longer link stays in the text, where it still reaches the note. */
     const val MAX_URL_LENGTH = 2048
 
     private val URL = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
@@ -37,6 +37,21 @@ object CaptureRules {
     fun typed(text: String?): CaptureDraft? {
         val trimmed = text?.trim().orEmpty()
         return if (trimmed.isEmpty()) null else CaptureDraft(fit(trimmed), null)
+    }
+
+    /**
+     * What the field holds after a dictation (prompt 44): [heard] after what is already there, one space between, so neither
+     * typed words nor an earlier dictation are ever lost. Nothing heard changes nothing.
+     */
+    fun joined(existing: String?, heard: String?): String {
+        val before = existing.orEmpty()
+        val words = heard?.trim().orEmpty()
+        return when {
+            words.isEmpty() -> before
+            before.isBlank() -> words
+            before.last().isWhitespace() -> before + words
+            else -> "$before $words"
+        }
     }
 
     /**

@@ -342,28 +342,30 @@
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="12dp" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCaptureNow"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:text="@string/btn_capture_now"
+                    style="@style/Widget.Material3.Button.OutlinedButton" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnCaptureNow"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="8dp"
-                        android:text="@string/btn_capture_now"
-                        style="@style/Widget.Material3.Button.OutlinedButton" />
+                <!-- Android 13+: asks the system to add a tile, one tap instead of editing Quick Settings. Each on its own line:
+                     three buttons don't fit one row on a phone. -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCaptureAddTile"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/btn_capture_add_tile"
+                    android:visibility="gone"
+                    style="@style/Widget.Material3.Button.TextButton" />
 
-                    <!-- Android 13+: asks the system to add the tile, one tap instead of editing Quick Settings. -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnCaptureAddTile"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/btn_capture_add_tile"
-                        android:visibility="gone"
-                        style="@style/Widget.Material3.Button.TextButton" />
-                </LinearLayout>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnVoiceAddTile"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/btn_voice_add_tile"
+                    android:visibility="gone"
+                    style="@style/Widget.Material3.Button.TextButton" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

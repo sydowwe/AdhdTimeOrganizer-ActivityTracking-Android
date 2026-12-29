@@ -72,6 +72,6 @@ Moved out of `CLAUDE.md`, whose index says which file holds a section named here
   only active tiles.
 - **A long press on any of the app's tiles opens the status screen** (`QS_TILE_PREFERENCES` on `MainActivity`). The filter is per package,
   so the Capture tile got it too; before, it opened the system's app info.
-- The pause card has **"Add the tile"** on Android 13+, like Quick capture's.
+- The pause card has **"Add the tile"** on Android 13+, like Quick capture's two.
 - **Not seen on a device**: the widget, its "Fits now" line, the "Do this next" card, the tile and the long press have only been built,
   and the owner's phone has its own shade (MIUI).

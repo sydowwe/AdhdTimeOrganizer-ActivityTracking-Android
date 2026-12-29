@@ -4,7 +4,7 @@ What a new session needs in order to pick up where the last one stopped. Keep it
 than adding to them, and drop finished items once they are committed and nothing more is owed on them. The rules
 live in `CLAUDE.md` and the behaviour in KDoc, not here.
 
-_Last updated: 2026-12-24._
+_Last updated: 2026-12-29._
 
 ## Where things stand
 
@@ -12,7 +12,12 @@ _Last updated: 2026-12-24._
   file knows of is **1.8.0 on the S23** (from the test site's `/android` page, 2026-11-25); whether 1.9.0 or 1.10.0 was published or
   installed isn't recorded here, so ask the owner. Local `main` is ahead of `origin/main`.
 - **Built after 1.10.0, in no version yet:** the grey screen through colour correction (prompt 30), charges (37), the receipt
-  scanner (finance RI05), "Do this next" (43), and Health (below).
+  scanner (finance RI05), "Do this next" (43), Health and voice capture (both below).
+- **Voice capture is built** (prompt 44, 2026-12-29; `docs/claude/capture.md`) and needs no server deploy. **Nobody has seen it on a
+  device.** To check: the "Speak a thought" tile on a locked and an unlocked phone; the shortcut; a Slovak sentence with diacritics; a
+  second sentence added to the first; that Enter still saves and the field shows several lines; that the keyboard stays down after a
+  result and comes up after backing out; airplane mode; a rotation while it listens; whether a phone with two speech apps (Samsung's
+  and Google's) asks which one each time.
 - **Health on the phone is built** (server health 4P, 2026-12-24; `CLAUDE.md` → *Health*): the Meds and Energy tiles, the dose queue,
   the widget's two rows, the `server_health` channel, the morning energy question. **Nobody has seen any of it on a device, and it has
   never talked to a real server**, only to the wire sample.
@@ -30,7 +35,7 @@ _Last updated: 2026-12-24._
   migration, or they wait. Also unverified: the update notification on a phone. Copy the diagnostics from both
   phones on the next install: the reach-back line decides whether the 7-day first read is widened (decision 24-2), and the `chip:*`
   line (source `watch`) says whether Android 16 promoted the countdown.
-- 852 tests pass (2026-12-24); `assembleDebug` and `lintDebug` pass. **`assembleRelease` still ends at `packageRelease`** with "keystore
+- 867 tests pass (2026-12-29); `assembleDebug` and `lintDebug` pass. **`assembleRelease` still ends at `packageRelease`** with "keystore
   password was incorrect": that is the owner's signing setup, off-limits to a session. R8 (`minifyReleaseWithR8`), which checks the
   keep rules, runs before it and passes.
 

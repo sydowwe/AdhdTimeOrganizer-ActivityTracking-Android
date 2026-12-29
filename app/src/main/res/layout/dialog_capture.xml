@@ -1,32 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Scrolls, so a long dictation still leaves the buttons in reach above the keyboard. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/captureRoot"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:paddingStart="24dp"
-    android:paddingTop="8dp"
-    android:paddingEnd="24dp">
+    android:layout_height="wrap_content">
 
-    <com.google.android.material.textfield.TextInputLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="@string/capture_hint">
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="24dp">
 
-        <!-- One line with Enter as Done: a thought, not a note. A longer share goes in through the share sheet. -->
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/etCapture"
+        <!-- The mic opens Android's speech window (prompt 44); taken away in code on a phone with no speech app. -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilCapture"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:imeOptions="actionDone"
-            android:inputType="textCapSentences"
-            android:maxLength="10000"
-            android:maxLines="1" />
-    </com.google.android.material.textfield.TextInputLayout>
+            android:hint="@string/capture_hint"
+            app:endIconContentDescription="@string/voice_mic"
+            app:endIconDrawable="@drawable/ic_stat_voice"
+            app:endIconMode="custom">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/capture_where"
-        android:textAppearance="?attr/textAppearanceBodySmall" />
-</LinearLayout>
+            <!-- Enter is Done: a thought, not a note. A longer share goes in through the share sheet. CaptureActivity lets it
+                 grow to a few lines in code, because a multi-line inputType here would turn Enter into a new line. -->
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etCapture"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:imeOptions="actionDone"
+                android:inputType="textCapSentences"
+                android:maxLength="10000" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Why the field is still empty after a dictation. -->
+        <TextView
+            android:id="@+id/tvVoiceNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:accessibilityLiveRegion="polite"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:visibility="gone" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/capture_where"
+            android:textAppearance="?attr/textAppearanceBodySmall" />
+
+        <LinearLayout
+            android:id="@+id/voiceLanguageRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:text="@string/voice_language"
+                android:textAppearance="?attr/textAppearanceBodySmall" />
+
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/voiceLanguage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnVoiceSlovak"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/voice_slovak"
+                    android:text="@string/voice_slovak_short" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnVoiceEnglish"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/voice_english"
+                    android:text="@string/voice_english_short" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

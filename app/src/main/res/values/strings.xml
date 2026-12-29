@@ -448,7 +448,7 @@
     <string name="capture_shortcut_short">Capture</string>
     <string name="capture_shortcut_long">Capture a thought</string>
     <string name="capture_card_title">Quick capture</string>
-    <string name="capture_card_hint">Park a stray thought without leaving what you\'re doing: the \"Capture\" Quick Settings tile, a long press on this app\'s icon, or share text or a link to \"Save to Inbox\". It becomes a to-do in your Inbox list.</string>
+    <string name="capture_card_hint">Park a stray thought without leaving what you\'re doing: type it from the \"Capture\" Quick Settings tile, say it from \"Speak a thought\", use a long press on this app\'s icon, or share text or a link to \"Save to Inbox\". It becomes a to-do in your Inbox list.</string>
     <string name="capture_card_none">Nothing waiting to send</string>
     <plurals name="capture_card_waiting">
         <item quantity="one">%1$d thought waiting to send</item>
@@ -459,9 +459,24 @@
         <item quantity="other">The server refused %1$d of them. They are kept and tried again.</item>
     </plurals>
     <string name="btn_capture_now">Capture a thought</string>
-    <string name="btn_capture_add_tile">Add the tile</string>
+    <string name="btn_capture_add_tile">Add the \"Capture\" tile</string>
     <string name="capture_tile_added">The Capture tile is in Quick Settings</string>
     <string name="capture_tile_not_added">Not added. You can add it by editing Quick Settings.</string>
+
+    <!-- Voice capture (prompt 44): the field's mic, the SK / EN switch, the "Speak a thought" tile and shortcut -->
+    <string name="voice_mic">Speak it</string>
+    <string name="voice_language">Listens for</string>
+    <string name="voice_slovak">Slovak</string>
+    <string name="voice_slovak_short" translatable="false">SK</string>
+    <string name="voice_english">English</string>
+    <string name="voice_english_short" translatable="false">EN</string>
+    <string name="voice_nothing_heard">Didn\'t catch that. Tap the mic, or type it.</string>
+    <string name="voice_no_app">This phone has no app that turns speech into text. Type it instead.</string>
+    <string name="voice_tile_label">Speak a thought</string>
+    <string name="voice_shortcut_short">Speak</string>
+    <string name="voice_shortcut_long">Speak a thought</string>
+    <string name="btn_voice_add_tile">Add the \"Speak a thought\" tile</string>
+    <string name="voice_tile_added">The Speak a thought tile is in Quick Settings</string>
 
     <!-- The receipt scanner (RI05): a Quick Settings tile and a launcher shortcut. The wording follows the web's scan page. -->
     <string name="receipt_tile_label">Scan receipt</string>
