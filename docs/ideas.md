@@ -450,7 +450,7 @@ sheet. The thought is queued in `capture.db` and sent to `POST tracker/capture`,
 capture list ("Inbox", made on the first capture). Never lost offline or signed out. See `CLAUDE.md` → "Quick capture".
 
 **Built since:** choosing the capture list in the web app (2026-10-28, decision 18-4); the desktop's hotkey, on the same route
-(2026-11-08, desktop prompt 08); **voice** (2026-12-29, prompt 44, not yet seen on a device): a mic in the field, a "Speak a
+(2026-11-08, desktop prompt 08); **voice** (2026-12-29, prompt 44): a mic in the field, a "Speak a
 thought" tile and a launcher shortcut, through Android's own speech window.
 
 **Not built, still open.**

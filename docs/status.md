@@ -8,16 +8,14 @@ _Last updated: 2026-12-29._
 
 ## Where things stand
 
-- **The newest version is 1.10.0 (code 14), tag `v1.10.0`** (2026-12-01), after 1.9.0 (code 13) the same day. The last install this
-  file knows of is **1.8.0 on the S23** (from the test site's `/android` page, 2026-11-25); whether 1.9.0 or 1.10.0 was published or
-  installed isn't recorded here, so ask the owner. Local `main` is ahead of `origin/main`.
-- **Built after 1.10.0, in no version yet:** the grey screen through colour correction (prompt 30), charges (37), the receipt
-  scanner (finance RI05), "Do this next" (43), Health and voice capture (both below).
-- **Voice capture is built** (prompt 44, 2026-12-29; `docs/claude/capture.md`) and needs no server deploy. **Nobody has seen it on a
-  device.** To check: the "Speak a thought" tile on a locked and an unlocked phone; the shortcut; a Slovak sentence with diacritics; a
-  second sentence added to the first; that Enter still saves and the field shows several lines; that the keyboard stays down after a
-  result and comes up after backing out; airplane mode; a rotation while it listens; whether a phone with two speech apps (Samsung's
-  and Google's) asks which one each time.
+- **The newest version is 1.11.1 (code 16), tag `v1.11.1`** (2026-12-29), published on the test site's `/android` page; the same code
+  as 1.11.0. **The Xiaomi has 1.11.0** (over USB, 2026-12-29, from 1.6.0). The last install this file knows of on the S23 is 1.8.0
+  (2026-11-25). Local `main` is ahead of `origin/main`.
+- **New in 1.11.0:** the grey screen through colour correction (prompt 30), charges (37), the receipt scanner (finance RI05), "Do this
+  next" (43), Health and voice capture (both below).
+- **Voice capture** (prompt 44; `docs/claude/capture.md`) **works on the Xiaomi** (owner, 2026-12-29: "it works", no single check
+  reported). Not tried on the S23, where the open question is whether two speech apps (Samsung's and Google's) make the phone ask
+  which one each time.
 - **Health on the phone is built** (server health 4P, 2026-12-24; `CLAUDE.md` → *Health*): the Meds and Energy tiles, the dose queue,
   the widget's two rows, the `server_health` channel, the morning energy question. **Nobody has seen any of it on a device, and it has
   never talked to a real server**, only to the wire sample.
@@ -29,7 +27,7 @@ _Last updated: 2026-12-29._
   the question's five buttons, collapsed and expanded, on MIUI and One UI; the decision log's `health` lines.
 - **Built since 1.7.1 and never confirmed on a device:** the review fixes, "Counted vs Android" (20), Diagnostics (24), the block-end
   heads-up and stop notes (33), the block countdown and its status-bar chip (32), focus mode and its grey screen (30), nudge outcomes
-  (29), the "Instead" card (34) and the five above. What to look at is in their `docs/claude/` files, except for the block-end heads-up:
+  (29), the "Instead" card (34) and what's new in 1.11.0 except voice capture. What to look at is in their `docs/claude/` files, except for the block-end heads-up:
   its alarm at `end − 5`, the inline reply on both phones (MIUI's shade too), the desk hand-off, the ramp waiting 3 min after it, and
   `capture.db` going to version 2 on the first start; its notes need the server's `tracker/stop-note` route with its `StopNote`
   migration, or they wait. Also unverified: the update notification on a phone. Copy the diagnostics from both
